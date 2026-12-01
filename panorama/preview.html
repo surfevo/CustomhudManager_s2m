@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CS2 Source2Mod Panorama UI Preview</title>
+<style>
+  :root {
+    --bg-dark: #0c1015;
+    --bg-panel: linear-gradient(90deg, rgba(12,16,21,0.92), rgba(19,25,32,0.86));
+    --bg-panel-v: linear-gradient(180deg, rgba(19,25,32,0.92), rgba(11,14,18,0.95));
+    --gold: #de9b35;
+    --red: #dc4c46;
+    --green: #55bd62;
+    --blue: #6d9ae0;
+    --orange: #e08234;
+    --cyan: #56b4d3;
+    --text: #f0f3f5;
+    --text-dim: #8d98a4;
+    --border: rgba(255,255,255,0.11);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+  body {
+    background: #07090c;
+    color: var(--text);
+    font-family: 'Stratum2', 'Bahnschrift', 'DIN Alternate', 'Segoe UI', sans-serif;
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ---- Preview Switcher Bar ---- */
+  .switcher {
+    height: 46px;
+    background: #0b0e12;
+    border-bottom: 1px solid #ffffff1a;
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    gap: 6px;
+    z-index: 100000;
+    flex-shrink: 0;
+  }
+  .switcher-brand {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 1.8px;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-right: 12px;
+  }
+  .tab-btn {
+    background: #ffffff0a;
+    border: 1px solid #ffffff16;
+    border-radius: 2px;
+    color: #b8c2cc;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    padding: 6px 12px;
+    cursor: pointer;
+    transition: all 0.08s ease-out;
+  }
+  .tab-btn:hover { background: #ffffff18; color: #fff; }
+  .tab-btn.active {
+    background: rgba(222,155,53,0.16);
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+  .switcher-right {
+    margin-left: auto;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .sub-btn {
+    background: #ffffff08;
+    border: 1px solid #ffffff1a;
+    border-radius: 2px;
+    color: #9aa5b1;
+    font-family: inherit;
+    font-size: 11px;
+    padding: 5px 10px;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+  }
+  .sub-btn:hover { background: #ffffff18; color: #fff; }
+  .sub-btn.active { border-color: var(--cyan); color: var(--cyan); background: rgba(86,180,211,0.14); }
+
+  /* ---- Simulated CS2 1080p Viewport ---- */
+  .viewport {
+    position: relative;
+    flex: 1;
+    background:
+      radial-gradient(circle at 50% 48%, rgba(45,62,80,0.22) 0%, rgba(10,14,19,0.88) 72%),
+      linear-gradient(135deg, #1b242e 0%, #10161d 45%, #181c22 100%);
+    overflow: hidden;
+  }
+
+  /* Subtle Mirage-like ambient grid/silhouette */
+  .viewport::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(rgba(255,255,255,0.015) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.015) 1px, transparent 1px);
+    background-size: 48px 48px;
+    pointer-events: none;
+  }
+
+  /* Simulated Crosshair */
+  .crosshair {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 18px; height: 18px;
+    pointer-events: none;
+    opacity: 0.65;
+  }
+  .crosshair::before, .crosshair::after {
+    content: ''; position: absolute; background: #55ff55;
+  }
+  .crosshair::before { top: 8px; left: 0; right: 0; height: 2px; }
+  .crosshair::after { left: 8px; top: 0; bottom: 0; width: 2px; }
+
+  /* Simulated CS2 Top Round Timer & Scoreboard */
+  .cs2-topbar {
+    position: absolute;
+    top: 10px; left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    pointer-events: none;
+  }
+  .cs2-team-box {
+    width: 44px; height: 34px;
+    background: rgba(12,16,21,0.82);
+    border: 1px solid rgba(255,255,255,0.12);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 18px;
+  }
+  .cs2-team-ct { color: #6d9ae0; border-bottom: 2px solid #6d9ae0; }
+  .cs2-team-t  { color: #de9b35; border-bottom: 2px solid #de9b35; }
+  .cs2-clock {
+    width: 78px; height: 38px;
+    background: rgba(12,16,21,0.9);
+    border: 1px solid rgba(255,255,255,0.15);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 20px; letter-spacing: 1px;
+  }
+
+  /* Simulated CS2 Radar placeholder */
+  .cs2-radar {
+    position: absolute;
+    top: 14px; left: 16px;
+    width: 170px; height: 170px;
+    background: rgba(12,16,21,0.55);
+    border: 1px solid rgba(255,255,255,0.12);
+    display: flex; align-items: flex-end; padding: 8px;
+    font-size: 11px; letter-spacing: 1px; text-transform: uppercase;
+    color: rgba(255,255,255,0.35);
+    pointer-events: none;
+  }
+
+  /* Simulated CS2 Bottom HP/Armor & Ammo */
+  .cs2-bottombar {
+    position: absolute;
+    bottom: 14px; left: 50%;
+    transform: translateX(-50%);
+    display: flex; gap: 16px;
+    pointer-events: none;
+  }
+  .cs2-hp-box {
+    background: rgba(12,16,21,0.75);
+    border: 1px solid rgba(255,255,255,0.12);
+    padding: 6px 16px;
+    display: flex; align-items: baseline; gap: 8px;
+  }
+  .cs2-hp-num { font-size: 26px; font-weight: 700; color: #f0f3f5; }
+  .cs2-hp-lbl { font-size: 11px; color: #8d98a4; letter-spacing: 1px; }
+
+  /* ---- Full-screen Overlays (s2t-overlay) ---- */
+  .s2t-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.25s ease-out;
+    z-index: 5;
+  }
+  .s2t-overlay.show { opacity: 1; }
+  .s2t-overlay.o-freeze { background: rgba(36, 91, 128, 0.28); }
+  .s2t-overlay.o-burn { background: rgba(143, 45, 20, 0.28); }
+  .s2t-overlay-text {
+    font-size: 36px; font-weight: 700; letter-spacing: 3px;
+    text-transform: uppercase; color: #f0f3f5;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.85);
+  }
+
+  /* ---- Status Chips (s2t-status) ---- */
+  .s2t-status {
+    position: absolute;
+    top: 62px; left: 50%;
+    transform: translateX(-50%);
+    display: flex; gap: 6px;
+    z-index: 20;
+  }
+  .s2t-chip {
+    display: none;
+    align-items: center;
+    height: 26px;
+    padding: 0 10px;
+    background: rgba(12,16,21,0.86);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-left: 2px solid #ffffff44;
+    border-radius: 1px;
+  }
+  .s2t-chip.show { display: flex; }
+  .s2t-chip-label {
+    font-size: 12px; font-weight: 600; letter-spacing: 1.2px;
+    text-transform: uppercase; color: #8d98a4; margin-right: 7px;
+  }
+  .s2t-chip-value {
+    font-size: 14px; font-weight: 700; letter-spacing: 0.5px; color: #f0f3f5;
+  }
+  .s2t-chip.c-red { border-left-color: var(--red); }
+  .s2t-chip.c-red .s2t-chip-value { color: var(--red); }
+  .s2t-chip.c-orange { border-left-color: var(--orange); }
+  .s2t-chip.c-orange .s2t-chip-value { color: var(--orange); }
+
+  /* ---- Timer Bar (s2t-timer) ---- */
+  .s2t-timer {
+    position: absolute;
+    top: 94px; left: 50%;
+    transform: translateX(-50%);
+    display: none;
+    align-items: center;
+    padding: 5px 14px 5px 10px;
+    background: rgba(12,16,21,0.88);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-top: 2px solid var(--gold);
+    border-radius: 2px;
+    z-index: 20;
+  }
+  .s2t-timer.show { display: flex; }
+  .s2t-timer-pill {
+    display: flex; align-items: center;
+    margin-right: 10px;
+    padding: 2px 8px;
+    border-radius: 1px;
+    background: rgba(222,155,53,0.13);
+    border: 1px solid rgba(222,155,53,0.33);
+  }
+  .s2t-timer-pill-dot {
+    width: 4px; height: 10px; margin-right: 6px;
+    background: var(--gold);
+  }
+  .s2t-timer-pill-text {
+    font-size: 12px; font-weight: 700; letter-spacing: 1.5px;
+    text-transform: uppercase; color: var(--gold);
+  }
+  .s2t-timer-num {
+    font-size: 22px; font-weight: 700; letter-spacing: 1px; color: var(--gold);
+  }
+  .s2t-timer-sub {
+    margin-left: 10px; font-size: 14px; color: #c8d0d8;
+  }
+  .s2t-timer.c-red { border-top-color: var(--red); }
+  .s2t-timer.c-red .s2t-timer-num,
+  .s2t-timer.c-red .s2t-timer-pill-text { color: var(--red); }
+  .s2t-timer.c-red .s2t-timer-pill { background: rgba(220,76,70,0.13); border-color: rgba(220,76,70,0.35); }
+  .s2t-timer.c-red .s2t-timer-pill-dot { background: var(--red); }
+  .s2t-timer.c-orange { border-top-color: var(--orange); }
+  .s2t-timer.c-orange .s2t-timer-num,
+  .s2t-timer.c-orange .s2t-timer-pill-text { color: var(--orange); }
+  .s2t-timer.c-orange .s2t-timer-pill { background: rgba(224,130,52,0.13); border-color: rgba(224,130,52,0.35); }
+  .s2t-timer.c-orange .s2t-timer-pill-dot { background: var(--orange); }
+  .s2t-timer.c-cyan { border-top-color: var(--cyan); }
+  .s2t-timer.c-cyan .s2t-timer-num,
+  .s2t-timer.c-cyan .s2t-timer-pill-text { color: var(--cyan); }
+  .s2t-timer.c-cyan .s2t-timer-pill { background: rgba(86,180,211,0.13); border-color: rgba(86,180,211,0.35); }
+  .s2t-timer.c-cyan .s2t-timer-pill-dot { background: var(--cyan); }
+
+  /* ---- Announcement Banner (s2t-announce) ---- */
+  .s2t-announce {
+    position: absolute;
+    top: 160px; left: 50%;
+    transform: translateX(-50%);
+    min-width: 460px;
+    padding: 12px 48px;
+    background: linear-gradient(90deg, rgba(0,0,0,0) 0%, rgba(12,16,21,0.88) 15%, rgba(12,16,21,0.88) 85%, rgba(0,0,0,0) 100%);
+    border-top: 2px solid var(--gold);
+    border-bottom: 1px solid rgba(255,255,255,0.12);
+    text-align: center;
+    display: none;
+    z-index: 25;
+  }
+  .s2t-announce.show { display: block; animation: fadeSlide 0.2s ease-out; }
+  .s2t-announce-title {
+    font-size: 32px; font-weight: 700; letter-spacing: 2.5px;
+    text-transform: uppercase; color: var(--text);
+    text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+  }
+  .s2t-announce-sub {
+    margin-top: 3px; font-size: 17px; color: #c8d0d8;
+  }
+  .s2t-announce.c-gold { border-top-color: var(--gold); }
+  .s2t-announce.c-gold .s2t-announce-title { color: var(--gold); }
+  .s2t-announce.c-green { border-top-color: var(--green); }
+  .s2t-announce.c-green .s2t-announce-title { color: var(--green); }
+  .s2t-announce.c-red { border-top-color: var(--red); }
+  .s2t-announce.c-red .s2t-announce-title { color: var(--red); }
+  .s2t-announce.c-blue { border-top-color: var(--blue); }
+  .s2t-announce.c-blue .s2t-announce-title { color: var(--blue); }
+
+  /* ---- Countdown (s2t-countdown) ---- */
+  .s2t-countdown {
+    position: absolute;
+    top: 36%; left: 50%;
+    transform: translate(-50%, -50%);
+    display: none;
+    font-size: 84px; font-weight: 700; letter-spacing: 3px;
+    color: var(--red);
+    text-shadow: 0 3px 8px rgba(0,0,0,0.85);
+    z-index: 22;
+  }
+  .s2t-countdown.show { display: block; }
+
+  /* ---- Toasts (s2t-toasts) ---- */
+  .s2t-toasts {
+    position: absolute;
+    top: 148px; right: 16px;
+    width: 330px;
+    display: flex; flex-direction: column; gap: 6px;
+    z-index: 30;
+  }
+  .s2t-toast {
+    display: flex;
+    background: var(--bg-panel);
+    border: 1px solid rgba(255,255,255,0.09);
+    border-radius: 2px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+    overflow: hidden;
+    animation: fadeSlide 0.18s ease-out;
+  }
+  .s2t-toast-edge { width: 3px; background: #8d98a4; flex-shrink: 0; }
+  .s2t-toast-body { padding: 8px 12px; flex: 1; }
+  .s2t-toast-title {
+    font-size: 13px; font-weight: 700; letter-spacing: 1px;
+    text-transform: uppercase; color: var(--text);
+  }
+  .s2t-toast-text { margin-top: 2px; font-size: 14px; color: #c8d0d8; }
+  .s2t-toast.t-info .s2t-toast-edge { background: var(--blue); }
+  .s2t-toast.t-info .s2t-toast-title { color: var(--blue); }
+  .s2t-toast.t-success .s2t-toast-edge { background: var(--green); }
+  .s2t-toast.t-success .s2t-toast-title { color: var(--green); }
+  .s2t-toast.t-warning .s2t-toast-edge { background: var(--gold); }
+  .s2t-toast.t-warning .s2t-toast-title { color: var(--gold); }
+  .s2t-toast.t-danger .s2t-toast-edge { background: var(--red); }
+  .s2t-toast.t-danger .s2t-toast-title { color: var(--red); }
+
+  /* ---- Menu (s2t-menu) ---- */
+  .s2t-menu {
+    position: absolute;
+    left: 36px; top: 50%;
+    transform: translateY(-50%);
+    width: 440px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-top: 2px solid var(--gold);
+    border-radius: 2px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.6);
+    display: none;
+    flex-direction: column;
+    z-index: 40;
+  }
+  .s2t-menu.show { display: flex; }
+  .s2t-menu.grid { width: 580px; }
+
+  .s2t-menu-header {
+    padding: 12px 16px 10px 16px;
+    background: rgba(0,0,0,0.28);
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+  }
+  .s2t-menu-title {
+    font-size: 20px; font-weight: 700; letter-spacing: 1.8px;
+    text-transform: uppercase; color: var(--text);
+  }
+
+  .s2t-menu-rows {
+    padding: 8px 10px 4px 10px;
+    display: flex; flex-direction: column; gap: 3px;
+  }
+  .s2t-menu.grid .s2t-menu-rows {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    padding: 10px;
+  }
+
+  .s2t-menu-row {
+    display: flex; align-items: center;
+    height: 38px;
+    padding: 0 10px;
+    background: rgba(255,255,255,0.03);
+    border: none;
+    border-left: 2px solid rgba(255,255,255,0.13);
+    border-radius: 1px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.06s ease-out;
+  }
+  .s2t-menu-row:hover {
+    background: rgba(255,255,255,0.10);
+    border-left-color: var(--gold);
+  }
+  .s2t-menu-row.disabled {
+    opacity: 0.38;
+    background: rgba(0,0,0,0.15);
+    border-left-color: rgba(255,255,255,0.06);
+    cursor: not-allowed;
+  }
+  .s2t-menu-row.disabled:hover {
+    background: rgba(0,0,0,0.15);
+    border-left-color: rgba(255,255,255,0.06);
+  }
+
+  .s2t-menu-key {
+    width: 24px; height: 24px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 700;
+    color: #d5dce2;
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 1px;
+    margin-right: 12px;
+    flex-shrink: 0;
+  }
+  .s2t-menu-row:hover:not(.disabled) .s2t-menu-key {
+    background: var(--gold); border-color: var(--gold); color: #0b0e12;
+  }
+
+  .s2t-menu-text {
+    flex: 1; font-size: 17px; font-weight: 600; color: #eef2f5;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .s2t-menu-sub {
+    margin-left: 10px;
+    font-size: 12px; font-weight: 700; letter-spacing: 0.8px;
+    text-transform: uppercase; color: var(--gold);
+  }
+
+  /* Grid tile overrides */
+  .s2t-menu.grid .s2t-menu-row {
+    flex-direction: column; align-items: flex-start; justify-content: flex-start;
+    height: 88px; padding: 8px 10px;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-top: 2px solid rgba(255,255,255,0.15);
+  }
+  .s2t-menu.grid .s2t-menu-row:hover:not(.disabled) {
+    border-top-color: var(--gold);
+  }
+  .s2t-menu.grid .s2t-menu-key {
+    width: 20px; height: 20px; font-size: 12px; margin-right: 0; margin-bottom: 6px;
+  }
+  .s2t-menu.grid .s2t-menu-text { width: 100%; font-size: 17px; font-weight: 700; flex: none; }
+  .s2t-menu.grid .s2t-menu-sub { margin-left: 0; margin-top: 2px; font-size: 11px; }
+
+  /* Nav bar */
+  .s2t-menu-nav {
+    display: flex; align-items: center;
+    padding: 8px 10px;
+    background: rgba(0,0,0,0.22);
+    border-top: 1px solid rgba(255,255,255,0.08);
+    gap: 6px;
+  }
+  .s2t-menu-nav-btn {
+    display: flex; align-items: center;
+    height: 30px; padding: 0 10px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.10);
+    border-radius: 1px;
+    cursor: pointer;
+  }
+  .s2t-menu-nav-btn:hover { background: rgba(255,255,255,0.12); }
+  .s2t-menu-close { margin-left: auto; border-color: rgba(220,76,70,0.3); }
+  .s2t-menu-close:hover { background: rgba(220,76,70,0.18); border-color: rgba(220,76,70,0.55); }
+  .s2t-menu-nav-key {
+    width: 18px; height: 18px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700;
+    color: #0b0e12; background: #9aa5b1; border-radius: 1px; margin-right: 7px;
+  }
+  .s2t-menu-close .s2t-menu-nav-key { background: var(--red); color: #fff; }
+  .s2t-menu-nav-text {
+    font-size: 13px; font-weight: 600; letter-spacing: 0.6px;
+    text-transform: uppercase; color: #d5dce2;
+  }
+  .s2t-menu-footer {
+    padding: 0 12px 8px 12px;
+    background: rgba(0,0,0,0.22);
+    text-align: right; font-size: 11px; letter-spacing: 1px;
+    text-transform: uppercase; color: #7d8894;
+  }
+
+  @keyframes fadeSlide {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+</style>
+</head>
+<body>
+
+  <div class="switcher">
+    <div class="switcher-brand">CS2 Panorama UI</div>
+    <button class="tab-btn active" onclick="setPlugin('admin')">AdminCommands</button>
+    <button class="tab-btn" onclick="setPlugin('mapchooser')">MapChooser</button>
+    <button class="tab-btn" onclick="setPlugin('votes')">Votes</button>
+    <button class="tab-btn" onclick="setPlugin('bans')">Bans</button>
+    <button class="tab-btn" onclick="setPlugin('comms')">Comms</button>
+    <button class="tab-btn" onclick="setPlugin('fun')">FunCommands</button>
+    <button class="tab-btn" onclick="setPlugin('chat')">AdminChat</button>
+    <div class="switcher-right" id="sub-controls"></div>
+  </div>
+
+  <div class="viewport">
+    <div class="cs2-radar">RADAR // DE_MIRAGE</div>
+    <div class="cs2-topbar">
+      <div class="cs2-team-box cs2-team-ct">9</div>
+      <div class="cs2-clock">1:24</div>
+      <div class="cs2-team-box cs2-team-t">7</div>
+    </div>
+    <div class="crosshair"></div>
+    <div class="cs2-bottombar">
+      <div class="cs2-hp-box"><span class="cs2-hp-num">100</span><span class="cs2-hp-lbl">HP</span></div>
+      <div class="cs2-hp-box"><span class="cs2-hp-num">100</span><span class="cs2-hp-lbl">ARMOR</span></div>
+    </div>
+
+    <div id="overlay" class="s2t-overlay"><div id="overlay-text" class="s2t-overlay-text"></div></div>
+
+    <div class="s2t-status">
+      <div id="status-chip" class="s2t-chip">
+        <span id="status-lbl" class="s2t-chip-label"></span>
+        <span id="status-val" class="s2t-chip-value"></span>
+      </div>
+    </div>
+
+    <div id="timer" class="s2t-timer">
+      <div class="s2t-timer-pill">
+        <div class="s2t-timer-pill-dot"></div>
+        <span id="timer-tag" class="s2t-timer-pill-text"></span>
+      </div>
+      <span id="timer-num" class="s2t-timer-num"></span>
+      <span id="timer-sub" class="s2t-timer-sub"></span>
+    </div>
+
+    <div id="announce" class="s2t-announce">
+      <div id="announce-title" class="s2t-announce-title"></div>
+      <div id="announce-sub" class="s2t-announce-sub"></div>
+    </div>
+
+    <div id="countdown" class="s2t-countdown"></div>
+
+    <div id="toasts" class="s2t-toasts"></div>
+
+    <div id="menu" class="s2t-menu show">
+      <div class="s2t-menu-header">
+        <div id="menu-title" class="s2t-menu-title">ADMIN MENU</div>
+      </div>
+      <div id="menu-rows" class="s2t-menu-rows"></div>
+      <div class="s2t-menu-nav">
+        <div class="s2t-menu-nav-btn"><span class="s2t-menu-nav-key">7</span><span class="s2t-menu-nav-text">Prev</span></div>
+        <div class="s2t-menu-nav-btn"><span class="s2t-menu-nav-key">8</span><span class="s2t-menu-nav-text">Next</span></div>
+        <div class="s2t-menu-nav-btn s2t-menu-close"><span class="s2t-menu-nav-key">9</span><span class="s2t-menu-nav-text">Close</span></div>
+      </div>
+      <div id="menu-footer" class="s2t-menu-footer">1 / 2</div>
+    </div>
+  </div>
+
+<script>
+const SCENES = {
+  admin: {
+    subs: [
+      { id: 'main', label: '!admin Ana Menü' },
+      { id: 'players', label: 'Oyuncu Seçimi' },
+      { id: 'slap', label: 'Slap Grid (3x2)' },
+      { id: 'map', label: 'Harita Değişimi' }
+    ],
+    render(sub) {
+      if (sub === 'main') {
+        showMenu('ADMIN MENU', false, '1 / 2', [
+          ['Kick Player', 'PLAYER'], ['Slay Player', 'PLAYER'], ['Slap Player', 'PLAYER'],
+          ['Respawn Player', 'PLAYER'], ['Switch Team', 'PLAYER'], ['Change Map', 'SERVER']
+        ]);
+        addToast('t-warning', 'ADMIN', 'Admin Slynx slapped Devrim (5 damage).');
+      } else if (sub === 'players') {
+        showMenu('PICK A PLAYER', false, '1 / 1', [
+          ['Devrim', 'CT | 100 HP'], ['s1mple', 'T | 64 HP'], ['NiKo', 'CT | DEAD'],
+          ['RootAdmin', 'IMMUNE', true], ['ropz', 'T | 100 HP']
+        ]);
+      } else if (sub === 'slap') {
+        showMenu('SLAP DAMAGE', true, '1 / 2', [
+          ['0 HP', 'SLAP'], ['1 HP', 'SLAP'], ['5 HP', 'SLAP'],
+          ['10 HP', 'SLAP'], ['20 HP', 'SLAP'], ['50 HP', 'SLAP']
+        ]);
+      } else if (sub === 'map') {
+        showAnnounce('c-gold', 'CHANGING MAP', 'de_inferno');
+        addToast('t-warning', 'ADMIN', 'Admin Slynx changed map to de_inferno.');
+      }
+    }
+  },
+  mapchooser: {
+    subs: [
+      { id: 'vote', label: 'Harita Oylaması' },
+      { id: 'nominate', label: '!nominate Menüsü' },
+      { id: 'result', label: 'Oylama Sonucu' }
+    ],
+    render(sub) {
+      if (sub === 'vote') {
+        showMenu('VOTE FOR NEXT MAP', false, '1 / 1', [
+          ['de_inferno', 'NOMINATED'], ['de_nuke', 'NOMINATED'],
+          ['de_ancient', 'MAP'], ['de_anubis', 'MAP'], ['Extend Current Map', 'EXTEND']
+        ]);
+        showTimer('c-gold', 'MAP VOTE', '0:14', '6 / 10 VOTED');
+        addToast('t-info', 'ROCK THE VOTE', 'Devrim wants to rock the vote (4 / 6)');
+      } else if (sub === 'nominate') {
+        showMenu('NOMINATE A MAP', false, '1 / 2', [
+          ['de_mirage', 'CURRENT', true], ['de_dust2', 'RECENT', true],
+          ['de_inferno', 'NOMINATED', true], ['de_nuke', 'NOMINATE'],
+          ['de_overpass', 'NOMINATE'], ['de_vertigo', 'NOMINATE']
+        ]);
+      } else if (sub === 'result') {
+        showAnnounce('c-gold', 'NEXT MAP', 'de_inferno (7/10)');
+        addToast('t-success', 'MAP VOTE', 'de_inferno');
+      }
+    }
+  },
+  votes: {
+    subs: [
+      { id: 'votekick', label: '!votekick (Kırmızı)' },
+      { id: 'custom', label: '!vote Özel Anket' },
+      { id: 'passed', label: 'Oylama Geçti' }
+    ],
+    render(sub) {
+      if (sub === 'votekick') {
+        showMenu('KICK PLAYER DEVRIM?', false, '1 / 1', [
+          ['Yes', 'ACCEPT'], ['No', 'DECLINE']
+        ]);
+        showTimer('c-red', 'VOTE KICK', '0:12', '5 / 10 VOTED');
+        addToast('t-info', 'VOTE CAST', 'Yes');
+      } else if (sub === 'custom') {
+        showMenu('KNIFE ROUND NEXT?', false, '1 / 1', [
+          ['Yes, Knife Mid', 'OPTION'], ['No, Play Normal', 'OPTION'], ['Pistol Only', 'OPTION']
+        ]);
+        showTimer('c-gold', 'VOTE', '0:18', '3 / 10 VOTED');
+      } else if (sub === 'passed') {
+        showAnnounce('c-green', 'VOTE PASSED', '80% (8 votes)');
+      }
+    }
+  },
+  bans: {
+    subs: [
+      { id: 'players', label: '!banmenu Oyuncu' },
+      { id: 'duration', label: 'Süre Grid (3x2)' },
+      { id: 'reason', label: 'Sebep + Toast' }
+    ],
+    render(sub) {
+      if (sub === 'players') {
+        showMenu('BAN PLAYER', false, '1 / 1', [
+          ['Cheater123', 'T'], ['Griefer99', 'CT'], ['RootAdmin', 'IMMUNE', true]
+        ]);
+      } else if (sub === 'duration') {
+        showMenu('BAN DURATION', true, '1 / 1', [
+          ['10m', 'DURATION'], ['30m', 'DURATION'], ['1h', 'DURATION'],
+          ['1d', 'DURATION'], ['1w', 'DURATION'], ['Permanent', 'FOREVER']
+        ]);
+      } else if (sub === 'reason') {
+        showMenu('BAN REASON', false, '1 / 1', [
+          ['Cheating', 'REASON'], ['Griefing', 'REASON'], ['Toxic / Abuse', 'REASON'],
+          ['Spam', 'REASON'], ['Exploiting', 'REASON'], ['Rule Violation', 'REASON']
+        ]);
+        addToast('t-danger', 'PLAYER BANNED', 'Admin Slynx banned Cheater123 permanently (Cheating).');
+      }
+    }
+  },
+  comms: {
+    subs: [
+      { id: 'main', label: '!commsmenu' },
+      { id: 'players', label: 'Oyuncu Durumları' },
+      { id: 'silenced', label: 'Silenced Chip + Toast' }
+    ],
+    render(sub) {
+      if (sub === 'main') {
+        showMenu('COMMS MANAGEMENT', false, '1 / 1', [
+          ['Mute Player', 'VOICE'], ['Gag Player', 'CHAT'], ['Silence Player', 'VOICE + CHAT'],
+          ['Unmute Player', 'RESTORE'], ['Ungag Player', 'RESTORE'], ['Unsilence Player', 'RESTORE']
+        ]);
+      } else if (sub === 'players') {
+        showMenu('SILENCE PLAYER', false, '1 / 1', [
+          ['ToxicUser', 'MUTED'], ['Spammer', 'GAGGED'], ['Troll99', 'SILENCED'],
+          ['CleanPlayer', 'ACTIVE'], ['RootAdmin', 'IMMUNE', true]
+        ]);
+      } else if (sub === 'silenced') {
+        showChip('c-red', 'COMMS', 'SILENCED');
+        addToast('t-danger', 'COMMS RESTRICTED', 'You were silenced for 30m.');
+        addToast('t-warning', 'CHAT GAGGED', 'for 30m');
+      }
+    }
+  },
+  fun: {
+    subs: [
+      { id: 'menu', label: '!fun Menüsü' },
+      { id: 'timebomb', label: 'Time Bomb Sayaç' },
+      { id: 'freeze', label: 'Freeze Overlay' },
+      { id: 'burn', label: 'Burn Overlay' }
+    ],
+    render(sub) {
+      if (sub === 'menu') {
+        showMenu('FUN COMMANDS', false, '1 / 2', [
+          ['Beacon', 'TOGGLE'], ['Freeze', 'EFFECT'], ['Burn', 'EFFECT'],
+          ['Time Bomb', 'EXPLOSIVE'], ['Fire Bomb', 'INCENDIARY'], ['Freeze Bomb', 'CRYO']
+        ]);
+        addToast('t-info', 'FUN COMMAND', 'Admin Slynx set a beacon on Devrim.');
+      } else if (sub === 'timebomb') {
+        showTimer('c-red', 'TIME BOMB', '4', 'Devrim');
+        showCountdown('4');
+      } else if (sub === 'freeze') {
+        showOverlay('o-freeze', 'FROZEN');
+        addToast('t-info', 'FUN COMMAND', 'Admin Slynx froze Devrim for 10s.');
+      } else if (sub === 'burn') {
+        showOverlay('o-burn', 'BURNING');
+        addToast('t-info', 'FUN COMMAND', 'Admin Slynx set Devrim on fire for 20s.');
+      }
+    }
+  },
+  chat: {
+    subs: [
+      { id: 'hsay', label: 'hsay / csay Banner' },
+      { id: 'report', label: 'Rapor & Özel Mesaj' }
+    ],
+    render(sub) {
+      if (sub === 'hsay') {
+        showAnnounce('c-gold', 'ADMIN SLYNX', 'Maç 30 saniye içinde başlıyor, lütfen yerlerinize geçin!');
+      } else if (sub === 'report') {
+        addToast('t-warning', 'PLAYER REPORT', 'Devrim: A long oyuncusu duvar arkası bakıyor.');
+        addToast('t-info', 'ADMIN MESSAGE', 'Slynx: İnceliyoruz, teşekkürler.');
+      }
+    }
+  }
+};
+
+let currentPlugin = 'admin';
+let currentSub = 'main';
+
+function clearScene() {
+  document.getElementById('menu').className = 's2t-menu';
+  document.getElementById('timer').className = 's2t-timer';
+  document.getElementById('announce').className = 's2t-announce';
+  document.getElementById('countdown').className = 's2t-countdown';
+  document.getElementById('status-chip').className = 's2t-chip';
+  document.getElementById('overlay').className = 's2t-overlay';
+  document.getElementById('toasts').innerHTML = '';
+}
+
+function showMenu(title, isGrid, footer, rows) {
+  const m = document.getElementById('menu');
+  m.className = 's2t-menu show' + (isGrid ? ' grid' : '');
+  document.getElementById('menu-title').textContent = title;
+  document.getElementById('menu-footer').textContent = footer;
+  const container = document.getElementById('menu-rows');
+  container.innerHTML = '';
+  rows.forEach((r, i) => {
+    const btn = document.createElement('button');
+    btn.className = 's2t-menu-row' + (r[2] ? ' disabled' : '');
+    btn.innerHTML = `<span class="s2t-menu-key">${i + 1}</span><span class="s2t-menu-text">${r[0]}</span><span class="s2t-menu-sub">${r[1] || ''}</span>`;
+    container.appendChild(btn);
+  });
+}
+
+function showTimer(colorClass, tag, num, sub) {
+  const t = document.getElementById('timer');
+  t.className = 's2t-timer show ' + colorClass;
+  document.getElementById('timer-tag').textContent = tag;
+  document.getElementById('timer-num').textContent = num;
+  document.getElementById('timer-sub').textContent = sub;
+}
+
+function showAnnounce(colorClass, title, sub) {
+  const a = document.getElementById('announce');
+  a.className = 's2t-announce show ' + colorClass;
+  document.getElementById('announce-title').textContent = title;
+  document.getElementById('announce-sub').textContent = sub;
+}
+
+function showCountdown(num) {
+  const c = document.getElementById('countdown');
+  c.className = 's2t-countdown show';
+  c.textContent = num;
+}
+
+function showChip(colorClass, lbl, val) {
+  const c = document.getElementById('status-chip');
+  c.className = 's2t-chip show ' + colorClass;
+  document.getElementById('status-lbl').textContent = lbl;
+  document.getElementById('status-val').textContent = val;
+}
+
+function showOverlay(cls, text) {
+  const o = document.getElementById('overlay');
+  o.className = 's2t-overlay show ' + cls;
+  document.getElementById('overlay-text').textContent = text;
+}
+
+function addToast(styleClass, title, text) {
+  const t = document.createElement('div');
+  t.className = 's2t-toast ' + styleClass;
+  t.innerHTML = `<div class="s2t-toast-edge"></div><div class="s2t-toast-body"><div class="s2t-toast-title">${title}</div><div class="s2t-toast-text">${text}</div></div>`;
+  document.getElementById('toasts').appendChild(t);
+}
+
+function setPlugin(id) {
+  currentPlugin = id;
+  document.querySelectorAll('.tab-btn').forEach((b, i) => {
+    const keys = Object.keys(SCENES);
+    b.classList.toggle('active', keys[i] === id);
+  });
+  const subs = SCENES[id].subs;
+  currentSub = subs[0].id;
+  renderSubControls();
+  renderCurrent();
+}
+
+function setSub(subId) {
+  currentSub = subId;
+  renderSubControls();
+  renderCurrent();
+}
+
+function renderSubControls() {
+  const wrap = document.getElementById('sub-controls');
+  wrap.innerHTML = '';
+  SCENES[currentPlugin].subs.forEach(s => {
+    const btn = document.createElement('button');
+    btn.className = 'sub-btn' + (s.id === currentSub ? ' active' : '');
+    btn.textContent = s.label;
+    btn.onclick = () => setSub(s.id);
+    wrap.appendChild(btn);
+  });
+}
+
+function renderCurrent() {
+  clearScene();
+  SCENES[currentPlugin].render(currentSub);
+}
+
+setPlugin('admin');
+</script>
+</body>
+</html>

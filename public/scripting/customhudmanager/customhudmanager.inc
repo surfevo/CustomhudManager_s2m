@@ -166,3 +166,56 @@ public SharedPlugin __pl_CustomHud =
 	required = 0,
 #endif
 };
+
+#if !defined REQUIRE_PLUGIN
+public void __pl_CustomHud_SetNTVOptional()
+{
+	MarkNativeAsOptional("CustomHud.IsAvailable");
+	MarkNativeAsOptional("CustomHud.LayoutName");
+	MarkNativeAsOptional("CustomHud.ShowText");
+	MarkNativeAsOptional("CustomHud.HideText");
+	MarkNativeAsOptional("CustomHud.ShowPrompt");
+	MarkNativeAsOptional("CustomHud.HidePrompt");
+	MarkNativeAsOptional("CustomHud.HideAll");
+	MarkNativeAsOptional("CustomHud.ShowToast");
+	MarkNativeAsOptional("CustomHud.ClearToasts");
+	MarkNativeAsOptional("CustomHud.ShowAnnounce");
+	MarkNativeAsOptional("CustomHud.HideAnnounce");
+	MarkNativeAsOptional("CustomHud.ShowCountdown");
+	MarkNativeAsOptional("CustomHud.HideCountdown");
+	MarkNativeAsOptional("CustomHud.ShowStatus");
+	MarkNativeAsOptional("CustomHud.HideStatus");
+	MarkNativeAsOptional("CustomHud.ShowProgress");
+	MarkNativeAsOptional("CustomHud.HideProgress");
+	MarkNativeAsOptional("CustomHud.ShowHit");
+	MarkNativeAsOptional("CustomHud.AddFeed");
+	MarkNativeAsOptional("CustomHud.ClearFeed");
+	MarkNativeAsOptional("CustomHud.ShowOverlay");
+	MarkNativeAsOptional("CustomHud.HideOverlay");
+	MarkNativeAsOptional("CustomHud.ShowTimer");
+	MarkNativeAsOptional("CustomHud.HideTimer");
+	MarkNativeAsOptional("CustomHud.ShowCard");
+	MarkNativeAsOptional("CustomHud.HideCard");
+	MarkNativeAsOptional("CustomHud.HideReveal");
+	MarkNativeAsOptional("CustomHud.HideStats");
+	MarkNativeAsOptional("CustomHud.HideTracker");
+	MarkNativeAsOptional("CustomHud.ShowReveal");
+	MarkNativeAsOptional("CustomHud.SetStatRow");
+	MarkNativeAsOptional("CustomHud.ShowStats");
+	MarkNativeAsOptional("CustomHud.SetTrackerRow");
+	MarkNativeAsOptional("CustomHud.ShowTracker");
+	MarkNativeAsOptional("CustomHudMenu.CustomHudMenu");
+	MarkNativeAsOptional("CustomHudMenu.AddOption");
+	MarkNativeAsOptional("CustomHudMenu.Open");
+	MarkNativeAsOptional("CustomHudMenu.Position.get");
+	MarkNativeAsOptional("CustomHudMenu.Position.set");
+	MarkNativeAsOptional("CustomHudMenu.Grid.get");
+	MarkNativeAsOptional("CustomHudMenu.Grid.set");
+	MarkNativeAsOptional("CustomHudMenu.DimBackground.get");
+	MarkNativeAsOptional("CustomHudMenu.DimBackground.set");
+	MarkNativeAsOptional("CustomHudMenu.CaptureInput.get");
+	MarkNativeAsOptional("CustomHudMenu.CaptureInput.set");
+	MarkNativeAsOptional("CustomHudMenu.CaptureWhenDead.get");
+	MarkNativeAsOptional("CustomHudMenu.CaptureWhenDead.set");
+}
+#endif

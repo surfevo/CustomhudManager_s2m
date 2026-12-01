@@ -1,12 +1,14 @@
 /*
-  Source2Mod reference stylesheet for s2t_menu.xml.
+  CS2 Panorama-native stylesheet for s2t_menu.xml (CustomhudManager_s2m).
 
-  Panorama CSS, not web CSS: no display/flex/grid (flow-children instead),
-  colours as #rrggbb / #rrggbbaa only, visibility: collapse for hidden. See
-  Source2Mod docs, "Authoring layouts", for the list of what works.
+  Panorama CSS rules: no display/flex/grid (flow-children only), colours as
+  #rrggbb / #rrggbbaa, visibility: collapse for hidden, colour first in
+  box-shadow.
 
-  The core toggles these classes: show (menu_dim, menu_root, rows, nav
-  buttons, footer), disabled and has-sub (rows), grid and pos-* (menu_root). Everything else is free to change.
+  Core-toggled classes preserved:
+    show (menu_dim, menu_root, rows, nav buttons, footer)
+    disabled, has-sub (rows)
+    grid, pos-left, pos-center, pos-right (menu_root)
 */
 
 .s2t-menu-screen {
@@ -20,10 +22,10 @@
 .s2t-menu-dim {
     width: 100%;
     height: 100%;
-    background-color: #00000073;
+    background-color: #00000059;
     visibility: collapse;
     opacity: 0;
-    transition: opacity 0.15s ease-in-out 0s;
+    transition: opacity 0.12s ease-out 0s;
 }
 
 .s2t-menu-dim.show {
@@ -31,23 +33,24 @@
     opacity: 1;
 }
 
-/* ---- window: left of the screen, centred vertically, so the crosshair stays free ---- */
+/* ---- window: CS2 tactical translucent slate panel -------------------------- */
 
 .s2t-menu {
     visibility: collapse;
     flow-children: down;
     horizontal-align: left;
     vertical-align: center;
-    margin-left: 48px;
-    width: 480px;
-    padding: 20px 24px 16px 24px;
-    background-color: #0d1117f2;
+    margin-left: 36px;
+    width: 440px;
+    padding: 0px;
+    background-color: gradient( linear, 0% 0%, 100% 0%, from( #0c1015eb ), to( #131920dc ) );
     border: 1px solid #ffffff1c;
-    border-radius: 12px;
-    box-shadow: #000000b0 0px 16px 48px 0px;
+    border-top: 2px solid #de9b35;
+    border-radius: 2px;
+    box-shadow: #00000099 0px 8px 24px 0px;
     opacity: 0;
-    transform: translateX(-14px);
-    transition: opacity 0.15s ease-out 0s, transform 0.15s ease-out 0s;
+    transform: translateX(-10px);
+    transition: opacity 0.12s ease-out 0s, transform 0.12s ease-out 0s;
 }
 
 .s2t-menu.show {
@@ -56,11 +59,11 @@
     transform: translateX(0px);
 }
 
-/* Where the window sits: the core puts one of these on menu_root (HudMenu::Position). */
+/* Window placement (HudMenu::Position) */
 
 .s2t-menu.pos-left {
     horizontal-align: left;
-    margin-left: 48px;
+    margin-left: 36px;
     margin-right: 0px;
 }
 
@@ -73,25 +76,27 @@
 .s2t-menu.pos-right {
     horizontal-align: right;
     margin-left: 0px;
-    margin-right: 48px;
+    margin-right: 36px;
 }
 
-/* ---- title ----------------------------------------------------------------- */
+/* ---- header ---------------------------------------------------------------- */
 
 .s2t-menu-header {
     flow-children: down;
     width: 100%;
-    padding-bottom: 12px;
-    border-bottom: 1px solid #ffffff14;
+    padding: 12px 16px 10px 16px;
+    background-color: #00000044;
+    border-bottom: 1px solid #ffffff18;
 }
 
 .s2t-menu-title {
     font-family: Stratum2;
     font-weight: bold;
-    font-size: 26px;
-    letter-spacing: 1px;
+    font-size: 20px;
+    letter-spacing: 1.8px;
     text-transform: uppercase;
-    color: #f0a020;
+    color: #f0f3f5;
+    text-shadow: 0px 1px 2px 1.0 #000000cc;
     text-overflow: shrink;
     width: 100%;
 }
@@ -101,20 +106,20 @@
 .s2t-menu-rows {
     flow-children: down;
     width: 100%;
-    margin-top: 12px;
+    padding: 8px 10px 4px 10px;
 }
 
 .s2t-menu-row {
     flow-children: right;
     width: 100%;
-    height: 42px;
-    margin-bottom: 6px;
-    padding: 0px 12px;
-    background-color: #ffffff0a;
-    border-left: 3px solid #ffffff22;
-    border-radius: 6px;
+    height: 38px;
+    margin-bottom: 3px;
+    padding: 0px 10px;
+    background-color: #ffffff08;
+    border-left: 2px solid #ffffff20;
+    border-radius: 1px;
     visibility: collapse;
-    transition: background-color 0.08s ease-in-out 0s, border-left 0.08s ease-in-out 0s;
+    transition: background-color 0.06s ease-out 0s, border-left 0.06s ease-out 0s;
 }
 
 .s2t-menu-row.show {
@@ -122,43 +127,62 @@
 }
 
 .s2t-menu-row:hover {
-    background-color: #ffffff1f;
-    border-left: 3px solid #f0a020;
+    background-color: #ffffff1a;
+    border-left: 2px solid #de9b35;
 }
 
 .s2t-menu-row:active {
-    background-color: #ffffff30;
+    background-color: #de9b3528;
+    border-left: 2px solid #f0c060;
 }
 
 .s2t-menu-row.disabled {
-    opacity: 0.4;
+    opacity: 0.38;
+    background-color: #00000024;
+    border-left: 2px solid #ffffff0e;
 }
 
 .s2t-menu-row.disabled:hover {
-    background-color: #ffffff0a;
-    border-left: 3px solid #ffffff22;
+    background-color: #00000024;
+    border-left: 2px solid #ffffff0e;
 }
 
 .s2t-menu-key {
-    width: 28px;
-    height: 28px;
+    width: 24px;
+    height: 24px;
     vertical-align: center;
     text-align: center;
     font-family: Stratum2;
     font-weight: bold;
-    font-size: 16px;
-    color: #0d1117;
-    background-color: #f0a020;
-    border-radius: 5px;
-    margin-right: 14px;
+    font-size: 14px;
+    color: #d5dce2;
+    background-color: #ffffff12;
+    border: 1px solid #ffffff2c;
+    border-radius: 1px;
+    margin-right: 12px;
+    transition: background-color 0.06s ease-out 0s, color 0.06s ease-out 0s;
+}
+
+.s2t-menu-row:hover .s2t-menu-key {
+    background-color: #de9b35;
+    border: 1px solid #de9b35;
+    color: #0b0e12;
+}
+
+.s2t-menu-row.disabled:hover .s2t-menu-key {
+    background-color: #ffffff12;
+    border: 1px solid #ffffff2c;
+    color: #d5dce2;
 }
 
 .s2t-menu-text {
     width: fill-parent-flow(1.0);
     vertical-align: center;
     font-family: Stratum2;
-    font-size: 21px;
-    color: #ffffff;
+    font-weight: semi-bold;
+    font-size: 18px;
+    color: #eef2f5;
+    text-shadow: 0px 1px 2px 1.0 #000000aa;
     text-overflow: shrink;
 }
 
@@ -166,8 +190,11 @@
     vertical-align: center;
     margin-left: 10px;
     font-family: Stratum2;
-    font-size: 18px;
-    color: #f0a020;
+    font-weight: bold;
+    font-size: 13px;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: #de9b35;
     visibility: collapse;
 }
 
@@ -175,43 +202,48 @@
     visibility: visible;
 }
 
-/* ---- grid (HudMenu::Grid): the six options as tiles, three to a row -------- */
+/* ---- grid (HudMenu::Grid): CS2 Buy-Menu style tactical tiles --------------- */
 
 .s2t-menu.grid {
-    width: 612px;
+    width: 580px;
 }
 
 .s2t-menu.grid .s2t-menu-rows {
     flow-children: right-wrap;
+    padding: 10px 6px 4px 10px;
 }
 
 .s2t-menu.grid .s2t-menu-row {
     flow-children: down;
-    width: 178px;
-    height: 104px;
-    margin-right: 8px;
-    margin-bottom: 8px;
-    padding: 10px 12px;
-    border-left: 0px solid #00000000;
-    border-bottom: 3px solid #ffffff22;
-    transition: background-color 0.08s ease-in-out 0s, border-bottom 0.08s ease-in-out 0s;
+    width: 180px;
+    height: 92px;
+    margin-right: 6px;
+    margin-bottom: 6px;
+    padding: 8px 10px;
+    background-color: #ffffff09;
+    border: 1px solid #ffffff14;
+    border-left: 1px solid #ffffff14;
+    border-top: 2px solid #ffffff24;
+    border-radius: 1px;
+    transition: background-color 0.06s ease-out 0s, border-top 0.06s ease-out 0s;
 }
 
 .s2t-menu.grid .s2t-menu-row:hover {
-    border-left: 0px solid #00000000;
-    border-bottom: 3px solid #f0a020;
+    background-color: #ffffff18;
+    border-left: 1px solid #ffffff24;
+    border-top: 2px solid #de9b35;
 }
 
 .s2t-menu.grid .s2t-menu-row.disabled:hover {
-    border-left: 0px solid #00000000;
-    border-bottom: 3px solid #ffffff22;
+    background-color: #00000024;
+    border-left: 1px solid #ffffff14;
+    border-top: 2px solid #ffffff24;
 }
 
 .s2t-menu.grid .s2t-menu-key {
-    width: 22px;
-    height: 22px;
-    font-size: 13px;
-    border-radius: 4px;
+    width: 20px;
+    height: 20px;
+    font-size: 12px;
     vertical-align: top;
     margin-right: 0px;
     margin-bottom: 6px;
@@ -221,7 +253,7 @@
     width: 100%;
     vertical-align: top;
     font-weight: bold;
-    font-size: 20px;
+    font-size: 17px;
 }
 
 .s2t-menu.grid .s2t-menu-sub {
@@ -229,27 +261,30 @@
     vertical-align: top;
     margin-left: 0px;
     margin-top: 2px;
-    font-size: 16px;
+    font-size: 12px;
     text-overflow: shrink;
 }
 
-/* ---- navigation ------------------------------------------------------------ */
+/* ---- navigation bar -------------------------------------------------------- */
 
 .s2t-menu-nav {
     flow-children: right;
     width: 100%;
-    margin-top: 10px;
+    padding: 8px 10px 10px 10px;
+    background-color: #00000038;
+    border-top: 1px solid #ffffff14;
 }
 
 .s2t-menu-nav-btn {
     flow-children: right;
-    height: 34px;
-    padding: 0px 12px;
-    margin-right: 8px;
+    height: 30px;
+    padding: 0px 10px;
+    margin-right: 6px;
     background-color: #ffffff0a;
-    border-radius: 6px;
+    border: 1px solid #ffffff18;
+    border-radius: 1px;
     visibility: collapse;
-    transition: background-color 0.08s ease-in-out 0s;
+    transition: background-color 0.06s ease-out 0s;
 }
 
 .s2t-menu-nav-btn.show {
@@ -257,52 +292,66 @@
 }
 
 .s2t-menu-nav-btn:hover {
-    background-color: #ffffff1f;
+    background-color: #ffffff1c;
+    border: 1px solid #ffffff30;
 }
 
 .s2t-menu-nav-btn:active {
-    background-color: #ffffff30;
+    background-color: #ffffff2a;
 }
 
 .s2t-menu-close {
     horizontal-align: right;
     margin-right: 0px;
+    border: 1px solid #dc4c4640;
+}
+
+.s2t-menu-close:hover {
+    background-color: #dc4c4628;
+    border: 1px solid #dc4c4688;
 }
 
 .s2t-menu-nav-key {
-    width: 22px;
-    height: 22px;
+    width: 18px;
+    height: 18px;
     vertical-align: center;
     text-align: center;
     font-family: Stratum2;
     font-weight: bold;
-    font-size: 13px;
-    color: #0d1117;
-    background-color: #9aa3ad;
-    border-radius: 4px;
-    margin-right: 8px;
+    font-size: 12px;
+    color: #0b0e12;
+    background-color: #9aa5b1;
+    border-radius: 1px;
+    margin-right: 7px;
 }
 
 .s2t-menu-close .s2t-menu-nav-key {
-    background-color: #e0503c;
+    background-color: #dc4c46;
     color: #ffffff;
 }
 
 .s2t-menu-nav-text {
     vertical-align: center;
     font-family: Stratum2;
-    font-size: 16px;
-    color: #dfe4ea;
+    font-weight: semi-bold;
+    font-size: 14px;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    color: #d5dce2;
 }
 
 /* ---- footer ---------------------------------------------------------------- */
 
 .s2t-menu-footer {
-    margin-top: 8px;
-    horizontal-align: right;
+    width: 100%;
+    padding: 0px 12px 8px 12px;
+    background-color: #00000038;
+    text-align: right;
     font-family: Stratum2;
-    font-size: 13px;
-    color: #8a929c;
+    font-size: 12px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: #7d8894;
     visibility: collapse;
 }
 
