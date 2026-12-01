@@ -255,6 +255,7 @@ namespace hud
         OwnedLayout m_text;
         OwnedLayout m_menu;
         PlayerState m_players[kMaxPlayers];
+        bool m_bFrameTicked = false;
     };
 
     extern HudManager hudManager;

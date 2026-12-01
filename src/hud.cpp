@@ -158,6 +158,7 @@ namespace hud
 
     void HudManager::Init()
     {
+        m_bFrameTicked = (g_pSource2ModEntities && g_pSource2ModEntities->GetGameRules() != nullptr);
         m_text.name = "s2t_hud";
         m_text.targetName = "s2t_hud_text";
 
@@ -183,8 +184,9 @@ namespace hud
         if (layout.failed || layout.name.empty())
             return nullptr;
 
-        // No entities before the map's game rules exist.
-        if (!g_pSource2ModEntities->GetGameRules())
+        // No entities before the map's game rules exist and a frame has ticked
+        // (GameInit creates GameRules before Spawn Server finishes).
+        if (!m_bFrameTicked || !g_pSource2ModEntities->GetGameRules())
             return nullptr;
 
         CCSCustomHudLayout* created = CCSCustomHudLayout::Create(layout.name.c_str(), layout.targetName);
@@ -1189,6 +1191,9 @@ namespace hud
 
     void HudManager::Tick()
     {
+        if (!m_bFrameTicked && g_pSource2ModEntities && g_pSource2ModEntities->GetGameRules())
+            m_bFrameTicked = true;
+
         if (!m_text.handle.Get())
             return;
 
@@ -1281,6 +1286,7 @@ namespace hud
 
     void HudManager::Clear()
     {
+        m_bFrameTicked = false;
         m_text.handle = nullptr;
         m_text.failed = false;
         m_menu.handle = nullptr;
