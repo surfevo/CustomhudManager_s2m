@@ -34,6 +34,9 @@
 #pragma once
 #include "customhudmanager/ICustomhudManager.h"
 
+#include <ehandle.h>
+#include <playerslot.h>
+
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -120,11 +123,21 @@ namespace hudmenu
             bool close = false;
         };
 
-        IBaseMenu* Current() const { return path_.back().menu; }
+        IBaseMenu* Current() const { return path_.empty() ? nullptr : path_.back().menu; }
+
+        /// Validates that the owning player controller is still live and connected.
+        CCSPlayerController* ResolvePlayer() const;
+
+        /// Marks this instance as the active HUD menu for its slot in the click/serial maps.
+        void RegisterActive();
 
         /// Runs the evaluators for the current page. False when one of them
         /// closed this menu (this instance is gone then: touch nothing).
         bool Build(Page& page);
+
+        /// Computes rowKeys_ and keyMask_ from a built page so input masks stay
+        /// valid regardless of layout draw state.
+        void UpdateKeys(const Page& page);
 
         void Draw(const Page& page);
 
@@ -142,14 +155,23 @@ namespace hudmenu
         /// What Draw() would put on screen, hashed.
         size_t Signature(const Page& page) const;
 
-        int Position() const { return static_cast<int>(hudMenu_->Position); }
+        int Position() const
+        {
+            const int pos = static_cast<int>(hudMenu_->Position);
+            return pos < 0 ? 0 : (pos > 2 ? 2 : pos);
+        }
 
         HudMenu* hudMenu_;
+        CHandle<CCSPlayerController> playerHandle_;
+        CHandle<CCSCustomHudLayout> drawnLayout_;
         std::vector<Level> path_;
         uint64_t serial_;
         int slot_;
         float openedAt_;
         size_t drawn_ = 0;
+        bool hasDrawn_ = false;
+        bool freshRefreshQueued_ = false;
+        int pendingRefreshFrames_ = 0;
         /// The pos-* class last put on menu_root for this player; -1 for none yet.
         int drawnPos_ = -1;
         /// The key of each row drawn, 0 for a text line or an empty row.
@@ -163,6 +185,9 @@ namespace hudmenu
 
     /// The click callback of the menu layout: routes to the player's instance.
     void OnLayoutClick(CCSPlayerController* pPlayer, const char* pszButtonId);
+
+    /// Cleans up menu state and clears any stuck cursor/panel when a player leaves.
+    void OnClientDisconnect(CPlayerSlot slot);
 
     /// Whether the menu opened under this serial is still the one the player
     /// has open -- after an option handler ran, which may have closed it.

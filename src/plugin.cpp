@@ -54,25 +54,46 @@ bool HudPlugin::Load(ISource2ModAPI* api, char* pszError, size_t uMaxlen, bool b
         return false;
     }
 
+    if (!g_pSource2ModFunctions)
+        SOURCE2MOD_LOG("[CustomHud] Warning: ISource2ModFunctions unavailable; custom_hud_layout will use fallback state updates\n");
+
     // OnLevelShutdown, OnSource2ModQuery.
     api->AddListener(this);
     RegisterCustomHudNatives();
 
     // After the game's frame; before the engine lets a player go. Dropped by
     // the core when this plugin unloads.
-    g_pSource2ModHooks->Hook(HookPoint::GameFrame, HookTarget::All(), { this, &HudPlugin::OnGameFrame }, true);
-    g_pSource2ModHooks->Hook(HookPoint::ClientDisconnect, HookTarget::All(), { this, &HudPlugin::OnClientDisconnect });
+    m_hGameFrame = g_pSource2ModHooks->Hook(HookPoint::GameFrame, HookTarget::All(), { this, &HudPlugin::OnGameFrame }, true);
+    m_hClientDisconnect = g_pSource2ModHooks->Hook(HookPoint::ClientDisconnect, HookTarget::All(), { this, &HudPlugin::OnClientDisconnect });
 
-    hud::hudManager.Init();
+    if (m_hGameFrame == 0)
+        SOURCE2MOD_LOG("[CustomHud] Warning: failed to hook HookPoint::GameFrame; timed HUD expiry will not tick and layouts will spawn on demand\n");
+    if (m_hClientDisconnect == 0)
+        SOURCE2MOD_LOG("[CustomHud] Warning: failed to hook HookPoint::ClientDisconnect; disconnected slot cleanup may be delayed\n");
+
+    hud::hudManager.Init(bLate, m_hGameFrame != 0);
+
+    SOURCE2MOD_LOG("[CustomHud] Loaded %s (late=%d, natives=%d, gameFrameHook=%llu, disconnectHook=%llu)\n",
+                   GetVersion(),
+                   bLate ? 1 : 0,
+                   g_pSource2ModNatives ? 1 : 0,
+                   static_cast<unsigned long long>(m_hGameFrame),
+                   static_cast<unsigned long long>(m_hClientDisconnect));
 
     return true;
 }
 
 bool HudPlugin::Unload(char* pszError, size_t uMaxlen)
 {
+    // Prevent handle destructors from scheduling NextFrame work into an unloading DLL.
+    ShutdownCustomHudNatives();
+
     // The instances' code is in this library: nothing of them may stay open.
     hudmenu::CloseAll();
-    hud::hudManager.Clear();
+    hud::hudManager.Shutdown();
+
+    m_hGameFrame = 0;
+    m_hClientDisconnect = 0;
     return true;
 }
 
@@ -100,12 +121,15 @@ HookReturn<void> HudPlugin::OnGameFrame(GameFrameContext& ctx, bool bPost)
 
 void HudPlugin::OnLevelShutdown()
 {
+    // Close active HUD menus before player controllers and layout entities are torn down.
+    hudmenu::CloseAll();
     // The layouts do not survive the level change.
     hud::hudManager.Clear();
 }
 
 HookReturn<void> HudPlugin::OnClientDisconnect(ClientDisconnectContext& ctx, bool bPost)
 {
+    hudmenu::OnClientDisconnect(ctx.slot);
     hud::hudManager.OnClientDisconnect(ctx.slot);
     return Action::Ignore;
 }

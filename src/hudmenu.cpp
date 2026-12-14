@@ -76,6 +76,7 @@ namespace hudmenu
         /// Set by CloseAll(): an OnMenuEnd that reopens a HUD menu while the
         /// plugin unloads would leave an instance of this library in the core.
         bool s_closingAll = false;
+        float s_lastMenuLog = -10.0f;
 
         // The engine's game time, as the HUD elements use it (hud.cpp).
         float Now()
@@ -84,6 +85,15 @@ namespace hudmenu
             if (CGlobalVars* globals = g_pSource2ModAPI ? g_pSource2ModAPI->GetGlobalVars() : nullptr)
                 last = globals->curtime;
             return last;
+        }
+
+        bool ShouldLogMenuError()
+        {
+            const float now = Now();
+            if (now >= s_lastMenuLog && now - s_lastMenuLog < 2.0f)
+                return false;
+            s_lastMenuLog = now;
+            return true;
         }
 
         void HashIn(size_t& uSeed, size_t uValue)
@@ -99,47 +109,86 @@ namespace hudmenu
     }
 
     HudMenuInstance::HudMenuInstance(CCSPlayerController* pPlayer, HudMenu* pMenu)
-        : IMenuInstance(pPlayer, pMenu), hudMenu_(pMenu), path_{ { pMenu, 0 } }, serial_(++s_nextSerial),
+        : IMenuInstance(pPlayer, pMenu), hudMenu_(pMenu),
+          playerHandle_(pPlayer ? pPlayer->GetHandle() : CHandle<CCSPlayerController>{}),
+          path_{ { pMenu, 0 } }, serial_(++s_nextSerial),
           slot_(pPlayer ? pPlayer->GetSlot() : -1), openedAt_(Now())
     {
+    }
+
+    HudMenuInstance::~HudMenuInstance()
+    {
+        bool shouldHide = true;
+
         if (slot_ >= 0)
+        {
+            auto it = s_bySlot.find(slot_);
+            if (it != s_bySlot.end())
+            {
+                if (it->second == this)
+                {
+                    s_bySlot.erase(it);
+                    s_serialBySlot.erase(slot_);
+                }
+                else
+                {
+                    // Another HudMenuInstance is already active for this slot:
+                    // do not hide the replacement menu.
+                    shouldHide = false;
+                }
+            }
+        }
+
+        if (shouldHide && hasDrawn_)
+            Hide();
+    }
+
+    CCSPlayerController* HudMenuInstance::ResolvePlayer() const
+    {
+        if (slot_ < 0 || slot_ >= hud::HudManager::kMaxPlayers)
+            return nullptr;
+
+        CCSPlayerController* player = playerHandle_.Get();
+        if (!player)
+            return nullptr;
+
+        if (CCSPlayerController::FromSlot(slot_) != player)
+            return nullptr;
+
+        if (!player->IsConnected())
+            return nullptr;
+
+        return player;
+    }
+
+    void HudMenuInstance::RegisterActive()
+    {
+        if (slot_ >= 0 && slot_ < hud::HudManager::kMaxPlayers)
         {
             s_bySlot[slot_] = this;
             s_serialBySlot[slot_] = serial_;
         }
     }
 
-    HudMenuInstance::~HudMenuInstance()
-    {
-        Hide();
-
-        if (slot_ >= 0)
-        {
-            auto it = s_bySlot.find(slot_);
-            if (it != s_bySlot.end() && it->second == this)
-            {
-                s_bySlot.erase(it);
-                s_serialBySlot.erase(slot_);
-            }
-        }
-    }
-
     bool HudMenuInstance::EffectiveCapture() const
     {
+        if (!hudMenu_)
+            return false;
+
         if (hudMenu_->CaptureInput)
             return true;
 
         if (!hudMenu_->CaptureWhenDead)
             return false;
 
-        CCSPlayerController* player = slot_ >= 0 ? CCSPlayerController::FromSlot(slot_) : nullptr;
+        CCSPlayerController* player = ResolvePlayer();
         return player && !player->m_bPawnIsAlive();
     }
 
     void HudMenuInstance::Hide()
     {
         CCSCustomHudLayout* layout = hud::hudManager.MenuLayoutIfAny();
-        CCSPlayerController* player = slot_ >= 0 ? CCSPlayerController::FromSlot(slot_) : nullptr;
+        CCSPlayerController* player = (slot_ >= 0 && slot_ < hud::HudManager::kMaxPlayers) ? CCSPlayerController::FromSlot(slot_) : nullptr;
         if (!layout || !player)
             return;
 
@@ -151,18 +200,26 @@ namespace hudmenu
     void HudMenuInstance::Reset()
     {
         IMenuInstance::Reset();
-        path_.resize(1);
-        path_[0].page = 0;
+        if (path_.empty() && hudMenu_)
+            path_.push_back({ hudMenu_, 0 });
+        else if (!path_.empty())
+        {
+            path_.resize(1);
+            path_[0].page = 0;
+        }
     }
 
     bool HudMenuInstance::Build(Page& out)
     {
         // The evaluators are plugin code and may close this menu or open
         // another one for the player, which destroys this instance.
-        CCSPlayerController* player = player_;
+        CCSPlayerController* player = ResolvePlayer();
+        IBaseMenu* menu = Current();
+        if (!player || !menu || !hudMenu_)
+            return false;
+
         const int slot = slot_;
         const uint64_t serial = serial_;
-        IBaseMenu* menu = Current();
 
         out.title = menu->DisplayTitle(player);
         if (!IsOpen(slot, serial))
@@ -267,17 +324,55 @@ namespace hudmenu
         return h;
     }
 
+    void HudMenuInstance::UpdateKeys(const Page& page)
+    {
+        uint32_t keys = 0;
+        for (int r = 0; r < kRows; ++r)
+        {
+            if (r < static_cast<int>(page.rows.size()))
+            {
+                const int key = page.rows[r].key;
+                rowKeys_[r] = key;
+                if (key >= 1 && key <= kRows)
+                    keys |= 1u << key;
+            }
+            else
+            {
+                rowKeys_[r] = 0;
+            }
+        }
+
+        if (page.back)
+            keys |= 1u << 7;
+        if (page.next)
+            keys |= 1u << 8;
+        if (page.close)
+            keys |= 1u << 9;
+        keyMask_ = keys;
+    }
+
     void HudMenuInstance::Draw(const Page& page)
     {
-        CCSCustomHudLayout* layout = hud::hudManager.MenuLayout();
-        if (!layout)
+        UpdateKeys(page);
+
+        CCSPlayerController* player = ResolvePlayer();
+        if (!player || !hudMenu_)
             return;
 
-        CCSPlayerController* player = player_;
+        CCSCustomHudLayout* layout = hud::hudManager.MenuLayout();
+        if (!layout)
+        {
+            if (ShouldLogMenuError())
+                SOURCE2MOD_LOG("[CustomHud] Draw skipped for slot %d (title='%s'): %s\n",
+                               slot_, page.title.c_str(), hud::hudManager.UnavailableReason());
+            return;
+        }
+
+        if (drawnLayout_.Get() != layout)
+            drawnPos_ = -1;
 
         layout->SetDialogVariableString("menu_title", "text", page.title.c_str(), player);
 
-        uint32_t keys = 0;
         for (int r = 0; r < kRows; ++r)
         {
             if (r < static_cast<int>(page.rows.size()))
@@ -292,14 +387,10 @@ namespace hudmenu
                 layout->SetHasClass(kRowPanel[r], "has-sub", !row.sub.empty(), player);
                 layout->SetHasClass(kRowPanel[r], kDisabled, !row.enabled, player);
                 layout->SetHasClass(kRowPanel[r], kShow, true, player);
-                rowKeys_[r] = row.key;
-                if (row.key)
-                    keys |= 1u << row.key;
             }
             else
             {
                 layout->SetHasClass(kRowPanel[r], kShow, false, player);
-                rowKeys_[r] = 0;
             }
         }
 
@@ -309,13 +400,6 @@ namespace hudmenu
         layout->SetHasClass("menu_prev", kShow, page.back, player);
         layout->SetHasClass("menu_next", kShow, page.next, player);
         layout->SetHasClass("menu_close", kShow, page.close, player);
-        if (page.back)
-            keys |= 1u << 7;
-        if (page.next)
-            keys |= 1u << 8;
-        if (page.close)
-            keys |= 1u << 9;
-        keyMask_ = keys;
 
         if (page.pages > 1)
         {
@@ -341,18 +425,39 @@ namespace hudmenu
         layout->SetHasClass("menu_root", kShow, true, player);
         layout->SetInputCaptureEnabled(EffectiveCapture(), player);
 
+        if (!freshRefreshQueued_)
+        {
+            const float createdAt = hud::hudManager.MenuLayoutCreatedAt();
+            if (createdAt >= 0.0f && Now() - createdAt < 0.05f)
+            {
+                // If s2t_menu was spawned on this tick, push one follow-up refresh
+                // a couple frames later once clients finish instantiating the panel.
+                pendingRefreshFrames_ = 2;
+                freshRefreshQueued_ = true;
+            }
+        }
+
+        drawnLayout_ = layout->GetHandle();
         drawn_ = Signature(page);
+        hasDrawn_ = true;
     }
 
     void HudMenuInstance::Display()
     {
-        if (!player_ || !menu_) return;
+        if (!menu_ || !hudMenu_ || !g_pSource2ModMenus)
+            return;
 
-        if (g_pSource2ModMenus->GetActiveMenu(player_) != this)
+        CCSPlayerController* player = ResolvePlayer();
+        if (!player)
+            return;
+
+        if (g_pSource2ModMenus->GetActiveMenu(player) != this)
         {
             Reset();
             return;
         }
+
+        RegisterActive();
 
         Page page;
         if (Build(page))
@@ -361,7 +466,17 @@ namespace hudmenu
 
     void HudMenuInstance::OnFrame()
     {
-        if (!player_ || !menu_) return;
+        if (!menu_ || !hudMenu_ || !g_pSource2ModMenus)
+            return;
+
+        CCSPlayerController* player = ResolvePlayer();
+        if (!player)
+            return;
+
+        if (g_pSource2ModMenus->GetActiveMenu(player) != this)
+            return;
+
+        RegisterActive();
 
         const int timeout = hudMenu_->GetTimeout();
         if (timeout > 0 && Now() - openedAt_ >= static_cast<float>(timeout))
@@ -373,21 +488,39 @@ namespace hudmenu
         Page page;
         if (!Build(page))
             return;
-        if (Signature(page) != drawn_)
+
+        UpdateKeys(page);
+
+        bool forceRedraw = !hasDrawn_ || drawnLayout_.Get() != hud::hudManager.MenuLayoutIfAny();
+        if (pendingRefreshFrames_ > 0)
+        {
+            --pendingRefreshFrames_;
+            if (pendingRefreshFrames_ == 0)
+                forceRedraw = true;
+        }
+
+        if (forceRedraw || Signature(page) != drawn_)
             Draw(page);
     }
 
     void HudMenuInstance::OnKeyPress(CCSPlayerController* p, int iKey)
     {
-        if (p != player_) return;
-        if (!menu_) return;
+        CCSPlayerController* player = ResolvePlayer();
+        if (!player || p != player || !menu_ || !hudMenu_)
+            return;
 
-        CCSPlayerController* player = player_;
+        RegisterActive();
+
         const int slot = slot_;
         const uint64_t serial = serial_;
 
         Page page;
         if (!Build(page))
+            return;
+
+        UpdateKeys(page);
+
+        if (path_.empty())
             return;
         Level& level = path_.back();
 
@@ -396,7 +529,7 @@ namespace hudmenu
         {
             if (level.page > 0)
                 level.page--;
-            else
+            else if (path_.size() > 1)
                 path_.pop_back();
             Display();
             return;
@@ -429,7 +562,7 @@ namespace hudmenu
 
         IBaseMenu* menu = Current();
         const int index = row->index;
-        if (index >= static_cast<int>(menu->Options().size()))
+        if (!menu || index < 0 || index >= static_cast<int>(menu->Options().size()))
             return;
 
         if (IBaseMenu* submenu = menu->Options()[index].Submenu)
@@ -493,9 +626,13 @@ namespace hudmenu
     void HudMenuInstance::End(MenuEndReason eReason)
     {
         endReason_ = eReason;
+        CCSPlayerController* player = ResolvePlayer();
+        if (!player)
+            player = (slot_ >= 0 && slot_ < hud::HudManager::kMaxPlayers) ? CCSPlayerController::FromSlot(slot_) : nullptr;
         // CloseActiveMenu calls OnEnd and destroys this instance; the
         // destructor hides it.
-        g_pSource2ModMenus->CloseActiveMenu(player_);
+        if (player && g_pSource2ModMenus)
+            g_pSource2ModMenus->CloseActiveMenu(player);
     }
 
     void HudMenuInstance::Close()
@@ -505,22 +642,38 @@ namespace hudmenu
 
     void HudMenuInstance::OnEnd(MenuEndReason eReason)
     {
+        if (!hudMenu_)
+            return;
+
         // The core reports what it knows (Closed for CloseActiveMenu); a menu
         // that ended itself knows better.
         if (eReason == MenuEndReason::Closed)
             eReason = endReason_;
-        hudMenu_->OnMenuEnd(player_, eReason);
+
+        CCSPlayerController* player = playerHandle_.Get();
+        if (!player && slot_ >= 0 && slot_ < hud::HudManager::kMaxPlayers)
+            player = CCSPlayerController::FromSlot(slot_);
+        hudMenu_->OnMenuEnd(player, eReason);
     }
 
     void HudMenuInstance::OnClick(const char* pszButtonId)
     {
-        if (!pszButtonId || !player_) return;
+        if (!pszButtonId || !*pszButtonId)
+            return;
+
+        CCSPlayerController* player = ResolvePlayer();
+        if (!player)
+            return;
 
         int key = 0;
         if (!strncmp(pszButtonId, "menu_row_", 9))
         {
-            const int row = atoi(pszButtonId + 9);
-            key = row >= 0 && row < kRows ? rowKeys_[row] : 0;
+            const char c = pszButtonId[9];
+            if (c >= '0' && c < ('0' + kRows) && (pszButtonId[10] == '\0' || pszButtonId[10] == '_'))
+            {
+                const int row = c - '0';
+                key = rowKeys_[row];
+            }
         }
         else if (!strcmp(pszButtonId, "menu_prev"))
             key = 7;
@@ -532,26 +685,54 @@ namespace hudmenu
         if (key < 1 || key > 9)
             return;
 
-        OnKeyPress(player_, key);
+        OnKeyPress(player, key);
     }
 
     // ---- free functions --------------------------------------------------------
 
     void Open(ISource2ModPlugin* pOwner, CCSPlayerController* pPlayer, HudMenu* pMenu)
     {
-        if (!pPlayer || !pMenu || !g_pSource2ModMenus || s_closingAll) return;
+        if (!pPlayer || !pMenu || !g_pSource2ModMenus || s_closingAll)
+            return;
+
+        const int slot = pPlayer->GetSlot();
+        if (slot < 0 || slot >= hud::HudManager::kMaxPlayers || !pPlayer->IsConnected() || pPlayer->IsBot())
+            return;
+
+        if (!pOwner)
+            pOwner = &g_Plugin;
+
+        if (!hud::hudManager.MenuLayout())
+        {
+            if (ShouldLogMenuError())
+                SOURCE2MOD_LOG("[CustomHud] OpenMenu failed for slot %d (title='%s'): %s\n",
+                               slot, pMenu->Title().c_str(), hud::hudManager.UnavailableReason());
+            return;
+        }
 
         // The core takes the instance: it destroys it (Destroy(), so in this
         // library) when the menu closes, is replaced, the player leaves or
         // `owner` unloads.
-        g_pSource2ModMenus->OpenMenuFor(pOwner, pPlayer, new HudMenuInstance(pPlayer, pMenu));
+        auto* inst = new HudMenuInstance(pPlayer, pMenu);
+        g_pSource2ModMenus->OpenMenuFor(pOwner, pPlayer, inst);
+
+        if (g_pSource2ModMenus->GetActiveMenu(pPlayer) != inst && ShouldLogMenuError())
+        {
+            SOURCE2MOD_LOG("[CustomHud] Warning: menu '%s' for slot %d did not stay active after OpenMenuFor\n",
+                           pMenu->Title().c_str(), slot);
+        }
     }
 
     void OnLayoutClick(CCSPlayerController* pPlayer, const char* pszButtonId)
     {
-        if (!pPlayer) return;
+        if (!pPlayer || !pszButtonId || !*pszButtonId || !g_pSource2ModMenus)
+            return;
 
-        auto it = s_bySlot.find(pPlayer->GetSlot());
+        const int slot = pPlayer->GetSlot();
+        if (slot < 0 || slot >= hud::HudManager::kMaxPlayers)
+            return;
+
+        auto it = s_bySlot.find(slot);
         if (it == s_bySlot.end() || !it->second)
             return;
 
@@ -563,23 +744,49 @@ namespace hudmenu
         it->second->OnClick(pszButtonId);
     }
 
+    void OnClientDisconnect(CPlayerSlot slot)
+    {
+        const int idx = slot.Get();
+        if (idx < 0 || idx >= hud::HudManager::kMaxPlayers)
+            return;
+
+        if (CCSPlayerController* player = CCSPlayerController::FromSlot(idx))
+        {
+            auto it = s_bySlot.find(idx);
+            if (it != s_bySlot.end() && it->second && g_pSource2ModMenus && g_pSource2ModMenus->GetActiveMenu(player) == it->second)
+                g_pSource2ModMenus->CloseActiveMenu(player);
+
+            if (CCSCustomHudLayout* layout = hud::hudManager.MenuLayoutIfAny())
+            {
+                layout->SetHasClass("menu_root", kShow, false, player);
+                layout->SetHasClass("menu_dim", kShow, false, player);
+                layout->SetInputCaptureEnabled(false, player);
+            }
+        }
+
+        s_bySlot.erase(idx);
+        s_serialBySlot.erase(idx);
+    }
+
     void CloseAll()
     {
         // CloseActiveMenu destroys the instance, which erases it from the map.
         s_closingAll = true;
-        std::vector<int> slots;
-        slots.reserve(s_bySlot.size());
+        std::vector<std::pair<int, HudMenuInstance*>> open;
+        open.reserve(s_bySlot.size());
         for (const auto& kv : s_bySlot)
-            slots.push_back(kv.first);
+            open.emplace_back(kv.first, kv.second);
 
-        for (int slot : slots)
+        for (const auto& entry : open)
         {
-            if (CCSPlayerController* player = CCSPlayerController::FromSlot(slot))
+            CCSPlayerController* player = CCSPlayerController::FromSlot(entry.first);
+            if (player && g_pSource2ModMenus && g_pSource2ModMenus->GetActiveMenu(player) == entry.second)
                 g_pSource2ModMenus->CloseActiveMenu(player);
         }
 
         s_bySlot.clear();
         s_serialBySlot.clear();
+        s_lastMenuLog = -10.0f;
         s_closingAll = false;
     }
 }

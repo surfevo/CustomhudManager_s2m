@@ -45,15 +45,17 @@ class CCSPlayerController;
 
 namespace hud
 {
-    /// One custom_hud_layout the plugin owns: created on first use once a map
-    /// runs, gone with the map, never recreated after a failure until the
-    /// next map (the failure is logged once).
+    /// One custom_hud_layout the plugin owns: created once a map is active,
+    /// gone with the map, and retried with backoff after transient failures.
     struct OwnedLayout
     {
         std::string name;
         const char* targetName = nullptr;
         CHandle<CCSCustomHudLayout> handle;
-        bool failed = false;
+        float nextRetryAt = 0.0f;
+        float createdAt = -1.0f;
+        int failCount = 0;
+        bool loggedFailure = false;
         /// Runs right after a fresh entity spawned.
         std::function<void(CCSCustomHudLayout*)> onCreated;
     };
@@ -113,7 +115,7 @@ namespace hud
         void HideTracker(CPlayerSlot slot) override;
 
         // plugin
-        void Init();
+        void Init(bool bLate = false, bool bGameFrameHooked = true);
 
         /// The text layout, spawned if it can be; null without a map or after
         /// a failed spawn.
@@ -126,11 +128,20 @@ namespace hud
         /// The menu layout only if it already exists -- for closing.
         CCSCustomHudLayout* MenuLayoutIfAny();
 
+        /// Engine curtime when the current menu layout entity was spawned, or < 0.
+        float MenuLayoutCreatedAt() const { return m_menu.createdAt; }
+
+        /// Explains briefly why layouts are currently unavailable (for diagnostics).
+        const char* UnavailableReason() const;
+
         /// Once a frame: whatever has a time is hidden when it is up.
         void Tick();
 
         /// The slot's state is reset so the next occupant does not inherit it.
         void OnClientDisconnect(CPlayerSlot slot);
+
+        /// Plugin unload: hides HUD/menu panels, removes owned entities, and clears state.
+        void Shutdown();
 
         /// Level shutdown: the entities are gone, forget them and every state.
         void Clear();
@@ -256,6 +267,9 @@ namespace hud
         OwnedLayout m_menu;
         PlayerState m_players[kMaxPlayers];
         bool m_bFrameTicked = false;
+        bool m_bGameFrameHooked = true;
+        int m_nMapFrames = 0;
+        float m_flLastOpenErrLog = -10.0f;
     };
 
     extern HudManager hudManager;

@@ -360,56 +360,109 @@ namespace
         std::shared_ptr<bool> alive = std::make_shared<bool>(true);
     };
 
+    bool s_unloading = false;
+    Source2ModHandleType s_menuType = 0;
+
     Source2ModHandleType MenuType()
     {
-        static const Source2ModHandleType type = g_pSource2ModNatives->CreateHandleType("CustomHudMenu", [](void* p)
+        if (s_menuType == 0 && g_pSource2ModNatives)
         {
-            auto* m = static_cast<ScriptHudMenu*>(p);
-            *m->alive = false;
-            g_pSource2ModScheduler->NextFrame([m]()
+            s_menuType = g_pSource2ModNatives->CreateHandleType("CustomHudMenu", [](void* p)
             {
-                g_pSource2ModMenus->CloseMenu(&m->menu);
-                delete m;
+                auto* m = static_cast<ScriptHudMenu*>(p);
+                if (!m)
+                    return;
+                *m->alive = false;
+                if (s_unloading || !g_pSource2ModScheduler)
+                {
+                    if (g_pSource2ModMenus)
+                        g_pSource2ModMenus->CloseMenu(&m->menu);
+                    delete m;
+                    return;
+                }
+                g_pSource2ModScheduler->NextFrame([m]()
+                {
+                    if (g_pSource2ModMenus)
+                        g_pSource2ModMenus->CloseMenu(&m->menu);
+                    delete m;
+                });
             });
-        });
-        return type;
+        }
+        return s_menuType;
     }
 
     ScriptHudMenu* MenuOf(IPluginContext* pCtx, cell_t iHandle)
     {
-        return static_cast<ScriptHudMenu*>(g_pSource2ModNatives->ReadHandle(pCtx, iHandle, MenuType()));
+        if (!g_pSource2ModNatives)
+            return nullptr;
+        const Source2ModHandleType type = MenuType();
+        if (type == 0)
+            return nullptr;
+        return static_cast<ScriptHudMenu*>(g_pSource2ModNatives->ReadHandle(pCtx, iHandle, type));
     }
 
     cell_t N_MenuNew(IPluginContext* pCtx, const cell_t* pParams)
     {
+        if (!g_pSource2ModNatives)
+            return 0;
+        const Source2ModHandleType type = MenuType();
+        if (type == 0)
+        {
+            SOURCE2MOD_LOG("[CustomHud] Error: CustomHudMenu handle type is not registered\n");
+            return 0;
+        }
         auto* m = new ScriptHudMenu(Str(pCtx, pParams[1]));
-        m->handle = g_pSource2ModNatives->CreateHandle(MenuType(), m, pCtx);
-        if (!m->handle)
+        const cell_t handle = g_pSource2ModNatives->CreateHandle(type, m, pCtx);
+        if (!handle)
+        {
             delete m;
-        return m->handle;
+            SOURCE2MOD_LOG("[CustomHud] Error: failed to allocate CustomHudMenu handle\n");
+            return 0;
+        }
+        m->handle = handle;
+        return handle;
     }
 
     // AddOption(text, handler, data, disabled)
     cell_t N_MenuAddOption(IPluginContext* pCtx, const cell_t* pParams)
     {
         ScriptHudMenu* m = MenuOf(pCtx, pParams[1]);
-        IPluginFunction* fn = m ? pCtx->GetFunctionById(static_cast<funcid_t>(pParams[3])) : nullptr;
-        if (!fn)
+        if (!m)
             return -1;
+
         const cell_t option = static_cast<cell_t>(m->menu.Options().size());
+        const bool disabled = pParams[5] != 0;
+        const funcid_t funcId = static_cast<funcid_t>(pParams[3]);
+
+        // Allow INVALID_FUNCTION for informational or disabled rows.
+        if (pCtx->IsNullFunctionId(funcId))
+        {
+            m->menu.AddMenuOption(Str(pCtx, pParams[2]), nullptr, disabled);
+            return option;
+        }
+
+        IPluginFunction* fn = pCtx->GetFunctionById(funcId);
+        if (!fn)
+        {
+            SOURCE2MOD_LOG("[CustomHud] Warning: CustomHudMenu.AddOption invalid callback function id %d\n", static_cast<int>(funcId));
+            return -1;
+        }
+
         const cell_t data = pParams[4];
         const cell_t handle = m->handle;
         std::shared_ptr<bool> alive = m->alive;
         m->menu.AddMenuOption(Str(pCtx, pParams[2]), [fn, option, data, handle, alive](CCSPlayerController* pPlayer, ChatMenuOption&)
         {
-            if (!*alive)
+            if (!*alive || !pPlayer || !g_pSource2ModNatives || !fn->IsRunnable())
                 return;
             fn->PushCell(g_pSource2ModNatives->ScriptCellFromEntity(pPlayer));
             fn->PushCell(handle);
             fn->PushCell(option);
             fn->PushCell(data);
-            fn->Execute(nullptr);
-        }, pParams[5] != 0);
+            const int err = fn->Execute(nullptr);
+            if (err != SP_ERROR_NONE)
+                SOURCE2MOD_LOG("[CustomHud] Error executing CustomHudMenu callback (option=%d, sp_err=%d)\n", static_cast<int>(option), err);
+        }, disabled);
         return option;
     }
 
@@ -417,9 +470,24 @@ namespace
     cell_t N_MenuOpen(IPluginContext* pCtx, const cell_t* pParams)
     {
         ScriptHudMenu* m = MenuOf(pCtx, pParams[1]);
+        if (!m)
+            return 0;
+
         ICustomhudManager* hud = Hud();
-        if (m && hud)
-            hud->OpenMenu(&g_Plugin, CPlayerSlot(pParams[2]), &m->menu);
+        if (!hud)
+        {
+            SOURCE2MOD_LOG("[CustomHud] Error: CustomHudMenu.Open called while ICustomhudManager is unavailable\n");
+            return 0;
+        }
+
+        const cell_t slot = pParams[2];
+        if (slot < 0 || slot >= 64)
+        {
+            SOURCE2MOD_LOG("[CustomHud] Warning: CustomHudMenu.Open called with invalid slot %d\n", static_cast<int>(slot));
+            return 0;
+        }
+
+        hud->OpenMenu(&g_Plugin, CPlayerSlot(slot), &m->menu);
         return 0;
     }
 
@@ -496,6 +564,27 @@ namespace
 
 void RegisterCustomHudNatives()
 {
-    g_pSource2ModNatives->AddNatives(g_natives);
-    g_pSource2ModNatives->RegisterLibrary("CustomHud");
+    s_unloading = false;
+    s_menuType = 0;
+
+    if (!g_pSource2ModNatives)
+    {
+        SOURCE2MOD_LOG("[CustomHud] ISource2ModNatives unavailable; skipping SourcePawn native registration\n");
+        return;
+    }
+
+    if (!g_pSource2ModNatives->AddNatives(g_natives))
+        SOURCE2MOD_LOG("[CustomHud] Warning: one or more CustomHud SourcePawn natives failed to register\n");
+
+    if (MenuType() == 0)
+        SOURCE2MOD_LOG("[CustomHud] Warning: failed to register CustomHudMenu handle type\n");
+
+    if (!g_pSource2ModNatives->RegisterLibrary("CustomHud"))
+        SOURCE2MOD_LOG("[CustomHud] Warning: failed to register SourcePawn library 'CustomHud'\n");
+}
+
+void ShutdownCustomHudNatives()
+{
+    s_unloading = true;
+    s_menuType = 0;
 }

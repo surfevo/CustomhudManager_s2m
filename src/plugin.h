@@ -84,8 +84,13 @@ public:
     const char* GetName() override;
     const char* GetDescription() override;
     const char* GetVersion() override;
+
+private:
+    Source2ModHookId m_hGameFrame = 0;
+    Source2ModHookId m_hClientDisconnect = 0;
 };
 
 extern HudPlugin g_Plugin;
 
 void RegisterCustomHudNatives();
+void ShutdownCustomHudNatives();

@@ -156,9 +156,15 @@ namespace hud
 
     // ---- setup ---------------------------------------------------------------
 
-    void HudManager::Init()
+    void HudManager::Init(bool bLate, bool bGameFrameHooked)
     {
-        m_bFrameTicked = (g_pSource2ModEntities && g_pSource2ModEntities->GetGameRules() != nullptr);
+        m_bGameFrameHooked = bGameFrameHooked;
+        const bool hasGameRules = (g_pSource2ModEntities && g_pSource2ModEntities->GetGameRules() != nullptr);
+        // Only treat the map as already running immediately on a late/hot load
+        // or if the GameFrame hook itself failed; on startup waits for 2 ticked frames.
+        m_bFrameTicked = hasGameRules && (bLate || !bGameFrameHooked);
+        m_nMapFrames = m_bFrameTicked ? 2 : 0;
+
         m_text.name = "s2t_hud";
         m_text.targetName = "s2t_hud_text";
 
@@ -166,14 +172,37 @@ namespace hud
         m_menu.targetName = "s2t_hud_menu";
         m_menu.onCreated = [](CCSCustomHudLayout* pLayout)
         {
+            if (!pLayout || !g_pSource2ModCustomHud)
+            {
+                SOURCE2MOD_LOG("[CustomHud] Error: cannot hook menu layout clicks (layout=%p, customHud=%p)\n",
+                               static_cast<void*>(pLayout), static_cast<void*>(g_pSource2ModCustomHud));
+                return;
+            }
             // Owned by this plugin: the core drops the callback when the
             // plugin unloads, and it goes with the entity otherwise.
-            g_pSource2ModCustomHud->HookCustomHudClick(pLayout,
+            const Source2ModCustomHudHookId hookId = g_pSource2ModCustomHud->HookCustomHudClick(pLayout,
                 [](CCSPlayerController* pPlayer, CCSCustomHudLayout*, const char* pszButtonId)
                 {
                     hudmenu::OnLayoutClick(pPlayer, pszButtonId);
                 });
+            if (hookId == 0)
+                SOURCE2MOD_LOG("[CustomHud] Warning: HookCustomHudClick returned 0 for '%s' (clicks will not work)\n", "s2t_menu");
         };
+    }
+
+    const char* HudManager::UnavailableReason() const
+    {
+        if (!g_pSource2ModEntities)
+            return "ISource2ModEntities unavailable";
+        if (!g_pSource2ModEntities->GetGameRules())
+            return "no active map (GameRules is null)";
+        if (m_bGameFrameHooked && !m_bFrameTicked)
+            return "map still initializing (waiting for GameFrame)";
+        if (!m_menu.handle.Get() && m_menu.failCount > 0)
+            return "custom_hud_layout 's2t_menu' failed to spawn";
+        if (!m_text.handle.Get() && m_text.failCount > 0)
+            return "custom_hud_layout 's2t_hud' failed to spawn";
+        return "layout entity not yet spawned";
     }
 
     CCSCustomHudLayout* HudManager::Ensure(OwnedLayout& layout)
@@ -181,23 +210,51 @@ namespace hud
         if (CCSCustomHudLayout* existing = layout.handle.Get())
             return existing;
 
-        if (layout.failed || layout.name.empty())
+        if (layout.name.empty() || !g_pSource2ModEntities)
             return nullptr;
 
-        // No entities before the map's game rules exist and a frame has ticked
-        // (GameInit creates GameRules before Spawn Server finishes).
-        if (!m_bFrameTicked || !g_pSource2ModEntities->GetGameRules())
+        // No entities before the map's game rules exist and frames have ticked
+        // (GameInit creates GameRules before SpawnServer finishes).
+        if (!g_pSource2ModEntities->GetGameRules())
+            return nullptr;
+        if (m_bGameFrameHooked && !m_bFrameTicked)
+            return nullptr;
+
+        const float now = Now();
+        if (layout.failCount > 0 && now < layout.nextRetryAt && (layout.nextRetryAt - now) <= 10.0f)
             return nullptr;
 
         CCSCustomHudLayout* created = CCSCustomHudLayout::Create(layout.name.c_str(), layout.targetName);
         if (!created)
         {
-            layout.failed = true;
-            SOURCE2MOD_LOG("custom_hud_layout '%s' could not be spawned; HUD texts and menus are off until the next map\n", layout.name.c_str());
+            layout.failCount++;
+            layout.nextRetryAt = now + 2.0f;
+            if (!layout.loggedFailure)
+            {
+                layout.loggedFailure = true;
+                SOURCE2MOD_LOG("[CustomHud] Error: custom_hud_layout '%s' (targetname='%s') could not be spawned; will retry automatically\n",
+                               layout.name.c_str(), layout.targetName ? layout.targetName : "");
+            }
             return nullptr;
         }
 
+        const int prevFails = layout.failCount;
         layout.handle = created->GetHandle();
+        layout.createdAt = now;
+        layout.failCount = 0;
+        layout.nextRetryAt = 0.0f;
+
+        if (layout.loggedFailure)
+        {
+            layout.loggedFailure = false;
+            SOURCE2MOD_LOG("[CustomHud] Recovered: custom_hud_layout '%s' spawned after %d failed attempt(s) (ent=%d)\n",
+                           layout.name.c_str(), prevFails, created->GetIndex());
+        }
+        else
+        {
+            SOURCE2MOD_LOG("[CustomHud] Spawned custom_hud_layout '%s' (ent=%d)\n",
+                           layout.name.c_str(), created->GetIndex());
+        }
 
         if (layout.onCreated)
             layout.onCreated(created);
@@ -285,7 +342,9 @@ namespace hud
 
     bool HudManager::IsAvailable()
     {
-        return TextLayout() != nullptr;
+        // Both layouts must exist so callers that gate HUD menus on IsAvailable()
+        // cleanly fall back to CenterHtmlMenu whenever s2t_menu cannot spawn.
+        return TextLayout() != nullptr && MenuLayout() != nullptr;
     }
 
     const char* HudManager::LayoutName()
@@ -837,9 +896,41 @@ namespace hud
 
     void HudManager::OpenMenu(ISource2ModPlugin* pOwner, CPlayerSlot slot, HudMenu* pMenu)
     {
+        const int idx = slot.Get();
+        if (!slot.IsValid() || idx < 0 || idx >= kMaxPlayers)
+        {
+            const float now = Now();
+            if (now < m_flLastOpenErrLog || now - m_flLastOpenErrLog >= 2.0f)
+            {
+                m_flLastOpenErrLog = now;
+                SOURCE2MOD_LOG("[CustomHud] OpenMenu rejected: invalid player slot %d\n", idx);
+            }
+            return;
+        }
+
+        if (!pMenu)
+        {
+            const float now = Now();
+            if (now < m_flLastOpenErrLog || now - m_flLastOpenErrLog >= 2.0f)
+            {
+                m_flLastOpenErrLog = now;
+                SOURCE2MOD_LOG("[CustomHud] OpenMenu rejected (slot %d): null HudMenu pointer\n", idx);
+            }
+            return;
+        }
+
         CCSPlayerController* player = CCSPlayerController::FromSlot(slot);
         if (!player)
+        {
+            const float now = Now();
+            if (now < m_flLastOpenErrLog || now - m_flLastOpenErrLog >= 2.0f)
+            {
+                m_flLastOpenErrLog = now;
+                SOURCE2MOD_LOG("[CustomHud] OpenMenu rejected (slot %d, title='%s'): player controller not found\n",
+                               idx, pMenu->Title().c_str());
+            }
             return;
+        }
 
         hudmenu::Open(pOwner, player, pMenu);
     }
@@ -1191,8 +1282,24 @@ namespace hud
 
     void HudManager::Tick()
     {
-        if (!m_bFrameTicked && g_pSource2ModEntities && g_pSource2ModEntities->GetGameRules())
-            m_bFrameTicked = true;
+        if (g_pSource2ModEntities && g_pSource2ModEntities->GetGameRules())
+        {
+            if (!m_bFrameTicked)
+            {
+                if (++m_nMapFrames >= 2)
+                    m_bFrameTicked = true;
+            }
+
+            // Pre-spawn both layouts once the map is settled so clients already
+            // have s2t_hud and s2t_menu replicated before the first menu open.
+            if (m_bFrameTicked)
+            {
+                if (!m_text.handle.Get())
+                    Ensure(m_text);
+                if (!m_menu.handle.Get())
+                    Ensure(m_menu);
+            }
+        }
 
         if (!m_text.handle.Get())
             return;
@@ -1284,13 +1391,53 @@ namespace hud
         ResetState(m_players[index]);
     }
 
+    void HudManager::Shutdown()
+    {
+        if (m_text.handle.Get())
+        {
+            for (int slot = 0; slot < kMaxPlayers; ++slot)
+                HideAll(CPlayerSlot(slot));
+        }
+
+        if (CCSCustomHudLayout* menu = m_menu.handle.Get())
+        {
+            for (int slot = 0; slot < kMaxPlayers; ++slot)
+            {
+                if (CCSPlayerController* player = CCSPlayerController::FromSlot(slot))
+                {
+                    menu->SetHasClass("menu_root", kShow, false, player);
+                    menu->SetHasClass("menu_dim", kShow, false, player);
+                    menu->SetInputCaptureEnabled(false, player);
+                }
+            }
+            if (g_pSource2ModCustomHud)
+                menu->UnhookClicks();
+            menu->Remove();
+        }
+
+        if (CCSCustomHudLayout* text = m_text.handle.Get())
+            text->Remove();
+
+        Clear();
+    }
+
     void HudManager::Clear()
     {
         m_bFrameTicked = false;
+        m_nMapFrames = 0;
+        m_flLastOpenErrLog = -10.0f;
+
         m_text.handle = nullptr;
-        m_text.failed = false;
+        m_text.nextRetryAt = 0.0f;
+        m_text.createdAt = -1.0f;
+        m_text.failCount = 0;
+        m_text.loggedFailure = false;
+
         m_menu.handle = nullptr;
-        m_menu.failed = false;
+        m_menu.nextRetryAt = 0.0f;
+        m_menu.createdAt = -1.0f;
+        m_menu.failCount = 0;
+        m_menu.loggedFailure = false;
 
         for (PlayerState& state : m_players)
             ResetState(state);
