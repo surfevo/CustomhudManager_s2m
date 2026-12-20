@@ -3,712 +3,1295 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CS2 Source2Mod Panorama UI Preview</title>
+<title>CustomhudManager_s2m — Panorama Preview (v1.0.15)</title>
 <style>
-  :root {
-    --bg-dark: #0c1015;
-    --bg-panel: linear-gradient(90deg, rgba(12,16,21,0.92), rgba(19,25,32,0.86));
-    --bg-panel-v: linear-gradient(180deg, rgba(19,25,32,0.92), rgba(11,14,18,0.95));
-    --gold: #de9b35;
-    --red: #dc4c46;
-    --green: #55bd62;
-    --blue: #6d9ae0;
-    --orange: #e08234;
-    --cyan: #56b4d3;
-    --text: #f0f3f5;
-    --text-dim: #8d98a4;
-    --border: rgba(255,255,255,0.11);
-  }
-
-  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
 
   body {
-    background: #07090c;
-    color: var(--text);
-    font-family: 'Stratum2', 'Bahnschrift', 'DIN Alternate', 'Segoe UI', sans-serif;
-    height: 100vh;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-  }
-
-  /* ---- Preview Switcher Bar ---- */
-  .switcher {
-    height: 46px;
-    background: #0b0e12;
-    border-bottom: 1px solid #ffffff1a;
-    display: flex;
-    align-items: center;
-    padding: 0 16px;
-    gap: 6px;
-    z-index: 100000;
-    flex-shrink: 0;
-  }
-  .switcher-brand {
+    background: var(--background, #0e1116);
+    color: var(--foreground, #eef2f5);
+    font-family: var(--font-sans, 'Segoe UI', system-ui, sans-serif);
     font-size: 13px;
-    font-weight: 700;
-    letter-spacing: 1.8px;
-    text-transform: uppercase;
-    color: var(--gold);
-    margin-right: 12px;
+    line-height: 1.4;
   }
-  .tab-btn {
-    background: #ffffff0a;
-    border: 1px solid #ffffff16;
-    border-radius: 2px;
-    color: #b8c2cc;
-    font-family: inherit;
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 0.8px;
-    text-transform: uppercase;
-    padding: 6px 12px;
-    cursor: pointer;
-    transition: all 0.08s ease-out;
-  }
-  .tab-btn:hover { background: #ffffff18; color: #fff; }
-  .tab-btn.active {
-    background: rgba(222,155,53,0.16);
-    border-color: var(--gold);
-    color: var(--gold);
-  }
-  .switcher-right {
-    margin-left: auto;
+
+  /* ---- Top Control Bar (Orca-themed) ---- */
+  .ctrl-bar {
     display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 0 10px 0;
+    border-bottom: 1px solid var(--border, #2a313b);
+    margin-bottom: 10px;
+  }
+  .ctrl-title {
+    font-weight: 700;
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted-foreground, #9aa5b1);
+    margin-right: 6px;
+  }
+  .tab {
+    background: var(--secondary, #1c222b);
+    color: var(--secondary-foreground, #d5dce2);
+    border: 1px solid var(--border, #2d3642);
+    border-radius: calc(var(--radius, 6px) - 2px);
+    padding: 4px 10px;
+    font: 600 11.5px/1.3 var(--font-sans, 'Segoe UI', sans-serif);
+    cursor: pointer;
+    transition: background 0.12s, border-color 0.12s, color 0.12s;
+  }
+  .tab:hover {
+    background: var(--accent, #262e3a);
+    color: var(--accent-foreground, #ffffff);
+  }
+  .tab.active {
+    background: var(--primary, #de9b35);
+    color: var(--primary-foreground, #0b0e12);
+    border-color: var(--primary, #de9b35);
+  }
+
+  .sub-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
     gap: 8px;
+    margin-bottom: 10px;
+  }
+  .sub-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
     align-items: center;
   }
-  .sub-btn {
-    background: #ffffff08;
-    border: 1px solid #ffffff1a;
-    border-radius: 2px;
-    color: #9aa5b1;
-    font-family: inherit;
-    font-size: 11px;
-    padding: 5px 10px;
+  .pill {
+    background: var(--card, #141920);
+    color: var(--muted-foreground, #9aa5b1);
+    border: 1px solid var(--border, #2a313b);
+    border-radius: 999px;
+    padding: 3px 9px;
+    font: 500 11px/1.3 var(--font-sans, 'Segoe UI', sans-serif);
     cursor: pointer;
-    text-transform: uppercase;
-    letter-spacing: 0.6px;
   }
-  .sub-btn:hover { background: #ffffff18; color: #fff; }
-  .sub-btn.active { border-color: var(--cyan); color: var(--cyan); background: rgba(86,180,211,0.14); }
+  .pill:hover {
+    background: var(--accent, #222933);
+    color: var(--accent-foreground, #fff);
+  }
+  .pill.active {
+    border-color: #56b4d3;
+    color: #56b4d3;
+    background: rgba(86, 180, 211, 0.12);
+  }
+  .pill.warn {
+    border-color: #dc4c46;
+    color: #f08a86;
+    background: rgba(220, 76, 70, 0.14);
+  }
+  .pill.ok {
+    border-color: #55bd62;
+    color: #7ee089;
+    background: rgba(85, 189, 98, 0.14);
+  }
 
-  /* ---- Simulated CS2 1080p Viewport ---- */
-  .viewport {
+  /* ---- Simulated CS2 16:9 Viewport (scoped tactical palette) ---- */
+  .cs2-wrap {
     position: relative;
-    flex: 1;
-    background:
-      radial-gradient(circle at 50% 48%, rgba(45,62,80,0.22) 0%, rgba(10,14,19,0.88) 72%),
-      linear-gradient(135deg, #1b242e 0%, #10161d 45%, #181c22 100%);
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: var(--radius, 8px);
     overflow: hidden;
+    border: 1px solid var(--border, #2a313b);
+    background:
+      radial-gradient(circle at 52% 46%, rgba(62, 84, 108, 0.30) 0%, rgba(12, 16, 21, 0.90) 70%),
+      linear-gradient(155deg, #212c38 0%, #11171e 48%, #1c222a 100%);
+    font-family: 'Stratum2', 'Bahnschrift', 'DIN Alternate', 'Segoe UI', sans-serif;
+    color: #f0f3f5;
+    container-type: inline-size;
+    user-select: none;
   }
 
-  /* Subtle Mirage-like ambient grid/silhouette */
-  .viewport::before {
+  /* Scale units proportionally to 1920px reference canvas: 1px_ref = 0.05208cqw */
+  .cs2-stage {
+    position: absolute;
+    inset: 0;
+    --s: 0.052083cqw;
+  }
+  .cs2-stage::before {
     content: '';
     position: absolute;
     inset: 0;
     background:
-      linear-gradient(rgba(255,255,255,0.015) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255,255,255,0.015) 1px, transparent 1px);
-    background-size: 48px 48px;
+      linear-gradient(rgba(255,255,255,0.022) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.022) 1px, transparent 1px);
+    background-size: calc(96 * var(--s)) calc(96 * var(--s));
     pointer-events: none;
   }
 
-  /* Simulated Crosshair */
-  .crosshair {
+  /* Ambient map silhouettes (subtle Mirage/Dust2 feel) */
+  .cs2-horizon {
     position: absolute;
-    top: 50%; left: 50%;
-    transform: translate(-50%, -50%);
-    width: 18px; height: 18px;
+    left: 0; right: 0; bottom: 0;
+    height: 44%;
+    background: linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.38) 100%);
     pointer-events: none;
-    opacity: 0.65;
   }
-  .crosshair::before, .crosshair::after {
+  .cs2-crosshair {
+    position: absolute;
+    left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    width: calc(22 * var(--s));
+    height: calc(22 * var(--s));
+    opacity: 0.65;
+    pointer-events: none;
+  }
+  .cs2-crosshair::before, .cs2-crosshair::after {
     content: ''; position: absolute; background: #55ff55;
   }
-  .crosshair::before { top: 8px; left: 0; right: 0; height: 2px; }
-  .crosshair::after { left: 8px; top: 0; bottom: 0; width: 2px; }
+  .cs2-crosshair::before { left: 0; right: 0; top: 50%; height: 1.5px; transform: translateY(-50%); }
+  .cs2-crosshair::after { top: 0; bottom: 0; left: 50%; width: 1.5px; transform: translateX(-50%); }
 
-  /* Simulated CS2 Top Round Timer & Scoreboard */
+  /* Vanilla CS2 HUD anchors */
   .cs2-topbar {
     position: absolute;
-    top: 10px; left: 50%;
+    top: calc(10 * var(--s));
+    left: 50%;
     transform: translateX(-50%);
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: calc(4 * var(--s));
+    opacity: 0.9;
     pointer-events: none;
   }
-  .cs2-team-box {
-    width: 44px; height: 34px;
+  .cs2-tbox {
+    width: calc(48 * var(--s));
+    height: calc(36 * var(--s));
     background: rgba(12,16,21,0.82);
-    border: 1px solid rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.14);
     display: flex; align-items: center; justify-content: center;
-    font-weight: 700; font-size: 18px;
+    font-weight: 700; font-size: calc(20 * var(--s));
   }
-  .cs2-team-ct { color: #6d9ae0; border-bottom: 2px solid #6d9ae0; }
-  .cs2-team-t  { color: #de9b35; border-bottom: 2px solid #de9b35; }
+  .cs2-tbox.ct { color: #6d9ae0; border-bottom: 2px solid #6d9ae0; }
+  .cs2-tbox.t  { color: #de9b35; border-bottom: 2px solid #de9b35; }
   .cs2-clock {
-    width: 78px; height: 38px;
+    width: calc(86 * var(--s));
+    height: calc(40 * var(--s));
     background: rgba(12,16,21,0.9);
-    border: 1px solid rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.16);
     display: flex; align-items: center; justify-content: center;
-    font-weight: 700; font-size: 20px; letter-spacing: 1px;
+    font-weight: 700; font-size: calc(22 * var(--s));
+    letter-spacing: 0.04em;
   }
 
-  /* Simulated CS2 Radar placeholder */
   .cs2-radar {
     position: absolute;
-    top: 14px; left: 16px;
-    width: 170px; height: 170px;
-    background: rgba(12,16,21,0.55);
-    border: 1px solid rgba(255,255,255,0.12);
-    display: flex; align-items: flex-end; padding: 8px;
-    font-size: 11px; letter-spacing: 1px; text-transform: uppercase;
-    color: rgba(255,255,255,0.35);
+    top: calc(14 * var(--s));
+    left: calc(16 * var(--s));
+    width: calc(185 * var(--s));
+    height: calc(128 * var(--s));
+    background: rgba(12,16,21,0.48);
+    border: 1px dashed rgba(255,255,255,0.14);
+    border-radius: calc(2 * var(--s));
+    display: flex; align-items: flex-end; padding: calc(7 * var(--s));
+    font-size: calc(11 * var(--s));
+    letter-spacing: 0.1em;
+    color: rgba(255,255,255,0.38);
+    text-transform: uppercase;
     pointer-events: none;
   }
-
-  /* Simulated CS2 Bottom HP/Armor & Ammo */
-  .cs2-bottombar {
+  .cs2-bottom {
     position: absolute;
-    bottom: 14px; left: 50%;
+    bottom: calc(14 * var(--s));
+    left: 50%;
     transform: translateX(-50%);
-    display: flex; gap: 16px;
+    display: flex;
+    gap: calc(16 * var(--s));
     pointer-events: none;
+    opacity: 0.85;
   }
-  .cs2-hp-box {
+  .cs2-hp {
     background: rgba(12,16,21,0.75);
-    border: 1px solid rgba(255,255,255,0.12);
-    padding: 6px 16px;
-    display: flex; align-items: baseline; gap: 8px;
+    border: 1px solid rgba(255,255,255,0.14);
+    padding: calc(5 * var(--s)) calc(18 * var(--s));
+    display: flex; align-items: baseline; gap: calc(8 * var(--s));
   }
-  .cs2-hp-num { font-size: 26px; font-weight: 700; color: #f0f3f5; }
-  .cs2-hp-lbl { font-size: 11px; color: #8d98a4; letter-spacing: 1px; }
+  .cs2-hp b { font-size: calc(28 * var(--s)); }
+  .cs2-hp span { font-size: calc(11 * var(--s)); color: #8d98a4; letter-spacing: 0.1em; }
 
-  /* ---- Full-screen Overlays (s2t-overlay) ---- */
+  /* ---- Full-screen Overlays (.s2t-overlay) ---- */
   .s2t-overlay {
-    position: absolute;
-    inset: 0;
+    position: absolute; inset: 0;
     display: flex; align-items: center; justify-content: center;
     opacity: 0; pointer-events: none;
-    transition: opacity 0.25s ease-out;
-    z-index: 5;
+    transition: opacity 0.2s ease-out;
+    z-index: 4;
   }
   .s2t-overlay.show { opacity: 1; }
-  .s2t-overlay.o-freeze { background: rgba(36, 91, 128, 0.28); }
-  .s2t-overlay.o-burn { background: rgba(143, 45, 20, 0.28); }
+  .s2t-overlay.o-freeze { background: radial-gradient(circle, rgba(36,91,128,0.18), rgba(24,72,110,0.42)); }
+  .s2t-overlay.o-burn   { background: radial-gradient(circle, rgba(168,60,20,0.18), rgba(143,45,20,0.44)); }
   .s2t-overlay-text {
-    font-size: 36px; font-weight: 700; letter-spacing: 3px;
-    text-transform: uppercase; color: #f0f3f5;
-    text-shadow: 0 2px 6px rgba(0,0,0,0.85);
+    font-size: calc(44 * var(--s));
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    text-shadow: 0 calc(2 * var(--s)) calc(8 * var(--s)) rgba(0,0,0,0.9);
   }
 
-  /* ---- Status Chips (s2t-status) ---- */
+  /* ---- Status Chips (.s2t-status) ---- */
   .s2t-status {
     position: absolute;
-    top: 62px; left: 50%;
+    left: 50%;
     transform: translateX(-50%);
-    display: flex; gap: 6px;
+    top: calc(66 * var(--s));
+    display: flex;
+    gap: calc(6 * var(--s));
     z-index: 20;
+    transition: top 0.2s ease;
   }
+  .legacy-layout .s2t-status { top: calc(76 * var(--s)); }
+
   .s2t-chip {
     display: none;
     align-items: center;
-    height: 26px;
-    padding: 0 10px;
-    background: rgba(12,16,21,0.86);
-    border: 1px solid rgba(255,255,255,0.1);
-    border-left: 2px solid #ffffff44;
-    border-radius: 1px;
+    height: calc(28 * var(--s));
+    padding: 0 calc(11 * var(--s));
+    background: rgba(12,16,21,0.88);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-left: calc(3 * var(--s)) solid rgba(255,255,255,0.3);
+    border-radius: calc(2 * var(--s));
   }
   .s2t-chip.show { display: flex; }
   .s2t-chip-label {
-    font-size: 12px; font-weight: 600; letter-spacing: 1.2px;
-    text-transform: uppercase; color: #8d98a4; margin-right: 7px;
+    font-size: calc(12 * var(--s)); font-weight: 600;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    color: #8d98a4; margin-right: calc(7 * var(--s));
   }
-  .s2t-chip-value {
-    font-size: 14px; font-weight: 700; letter-spacing: 0.5px; color: #f0f3f5;
-  }
-  .s2t-chip.c-red { border-left-color: var(--red); }
-  .s2t-chip.c-red .s2t-chip-value { color: var(--red); }
-  .s2t-chip.c-orange { border-left-color: var(--orange); }
-  .s2t-chip.c-orange .s2t-chip-value { color: var(--orange); }
+  .s2t-chip-value { font-size: calc(14 * var(--s)); font-weight: 700; }
+  .s2t-chip.c-red { border-left-color: #dc4c46; }
+  .s2t-chip.c-red .s2t-chip-value { color: #dc4c46; }
+  .s2t-chip.c-orange { border-left-color: #e08234; }
+  .s2t-chip.c-orange .s2t-chip-value { color: #e08234; }
+  .s2t-chip.c-green { border-left-color: #55bd62; }
+  .s2t-chip.c-green .s2t-chip-value { color: #55bd62; }
 
-  /* ---- Timer Bar (s2t-timer) ---- */
+  /* ---- Timer (.s2t-timer) ---- */
   .s2t-timer {
     position: absolute;
-    top: 94px; left: 50%;
+    left: 50%;
     transform: translateX(-50%);
+    top: calc(102 * var(--s));
     display: none;
     align-items: center;
-    padding: 5px 14px 5px 10px;
-    background: rgba(12,16,21,0.88);
-    border: 1px solid rgba(255,255,255,0.1);
-    border-top: 2px solid var(--gold);
-    border-radius: 2px;
-    z-index: 20;
+    gap: calc(10 * var(--s));
+    padding: calc(6 * var(--s)) calc(16 * var(--s)) calc(6 * var(--s)) calc(12 * var(--s));
+    background: rgba(12,16,21,0.90);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-top: calc(2 * var(--s)) solid #de9b35;
+    border-radius: calc(2 * var(--s));
+    z-index: 22;
+    transition: top 0.2s ease;
   }
+  .legacy-layout .s2t-timer { top: calc(96 * var(--s)); }
   .s2t-timer.show { display: flex; }
-  .s2t-timer-pill {
-    display: flex; align-items: center;
-    margin-right: 10px;
-    padding: 2px 8px;
-    border-radius: 1px;
-    background: rgba(222,155,53,0.13);
-    border: 1px solid rgba(222,155,53,0.33);
+  .s2t-timer.c-red { border-top-color: #dc4c46; }
+  .s2t-timer.c-green { border-top-color: #55bd62; }
+  .s2t-timer-dot {
+    width: calc(7 * var(--s)); height: calc(7 * var(--s));
+    border-radius: 50%; background: #de9b35;
   }
-  .s2t-timer-pill-dot {
-    width: 4px; height: 10px; margin-right: 6px;
-    background: var(--gold);
+  .s2t-timer.c-red .s2t-timer-dot { background: #dc4c46; }
+  .s2t-timer-tag {
+    font-size: calc(12 * var(--s)); font-weight: 700;
+    letter-spacing: 0.12em; text-transform: uppercase; color: #de9b35;
   }
-  .s2t-timer-pill-text {
-    font-size: 12px; font-weight: 700; letter-spacing: 1.5px;
-    text-transform: uppercase; color: var(--gold);
-  }
+  .s2t-timer.c-red .s2t-timer-tag { color: #dc4c46; }
   .s2t-timer-num {
-    font-size: 22px; font-weight: 700; letter-spacing: 1px; color: var(--gold);
+    font-size: calc(26 * var(--s)); font-weight: 700; color: #fff; line-height: 1;
   }
   .s2t-timer-sub {
-    margin-left: 10px; font-size: 14px; color: #c8d0d8;
+    font-size: calc(12 * var(--s)); color: #9aa5b1;
+    letter-spacing: 0.06em; text-transform: uppercase;
   }
-  .s2t-timer.c-red { border-top-color: var(--red); }
-  .s2t-timer.c-red .s2t-timer-num,
-  .s2t-timer.c-red .s2t-timer-pill-text { color: var(--red); }
-  .s2t-timer.c-red .s2t-timer-pill { background: rgba(220,76,70,0.13); border-color: rgba(220,76,70,0.35); }
-  .s2t-timer.c-red .s2t-timer-pill-dot { background: var(--red); }
-  .s2t-timer.c-orange { border-top-color: var(--orange); }
-  .s2t-timer.c-orange .s2t-timer-num,
-  .s2t-timer.c-orange .s2t-timer-pill-text { color: var(--orange); }
-  .s2t-timer.c-orange .s2t-timer-pill { background: rgba(224,130,52,0.13); border-color: rgba(224,130,52,0.35); }
-  .s2t-timer.c-orange .s2t-timer-pill-dot { background: var(--orange); }
-  .s2t-timer.c-cyan { border-top-color: var(--cyan); }
-  .s2t-timer.c-cyan .s2t-timer-num,
-  .s2t-timer.c-cyan .s2t-timer-pill-text { color: var(--cyan); }
-  .s2t-timer.c-cyan .s2t-timer-pill { background: rgba(86,180,211,0.13); border-color: rgba(86,180,211,0.35); }
-  .s2t-timer.c-cyan .s2t-timer-pill-dot { background: var(--cyan); }
 
-  /* ---- Announcement Banner (s2t-announce) ---- */
+  /* ---- HUD Top Text (.s2t-hud-top) ---- */
+  .s2t-hud-top {
+    position: absolute;
+    left: 50%; transform: translateX(-50%);
+    top: calc(160 * var(--s));
+    display: none;
+    font-size: calc(18 * var(--s));
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: #eef2f5;
+    text-shadow: 0 calc(2 * var(--s)) calc(4 * var(--s)) rgba(0,0,0,0.9);
+    z-index: 18;
+    transition: top 0.2s ease;
+  }
+  .legacy-layout .s2t-hud-top { top: calc(108 * var(--s)); }
+  .s2t-hud-top.show { display: block; }
+
+  /* ---- Announce (.s2t-announce) ---- */
   .s2t-announce {
     position: absolute;
-    top: 160px; left: 50%;
-    transform: translateX(-50%);
-    min-width: 460px;
-    padding: 12px 48px;
-    background: linear-gradient(90deg, rgba(0,0,0,0) 0%, rgba(12,16,21,0.88) 15%, rgba(12,16,21,0.88) 85%, rgba(0,0,0,0) 100%);
-    border-top: 2px solid var(--gold);
-    border-bottom: 1px solid rgba(255,255,255,0.12);
+    left: 50%; transform: translateX(-50%);
+    top: calc(204 * var(--s));
+    min-width: calc(480 * var(--s));
+    padding: calc(12 * var(--s)) calc(46 * var(--s));
+    background: linear-gradient(90deg, rgba(12,16,21,0) 0%, rgba(12,16,21,0.88) 16%, rgba(12,16,21,0.88) 84%, rgba(12,16,21,0) 100%);
+    border-top: 1px solid rgba(222,155,53,0.45);
+    border-bottom: 1px solid rgba(222,155,53,0.22);
     text-align: center;
     display: none;
-    z-index: 25;
+    z-index: 24;
+    transition: top 0.2s ease;
   }
-  .s2t-announce.show { display: block; animation: fadeSlide 0.2s ease-out; }
+  .legacy-layout .s2t-announce { top: calc(168 * var(--s)); }
+  .s2t-announce.show { display: block; }
+  .s2t-announce.c-green { border-top-color: rgba(85,189,98,0.55); }
   .s2t-announce-title {
-    font-size: 32px; font-weight: 700; letter-spacing: 2.5px;
-    text-transform: uppercase; color: var(--text);
-    text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+    font-size: calc(24 * var(--s)); font-weight: 700;
+    letter-spacing: 0.14em; text-transform: uppercase; color: #de9b35;
   }
+  .s2t-announce.c-green .s2t-announce-title { color: #55bd62; }
   .s2t-announce-sub {
-    margin-top: 3px; font-size: 17px; color: #c8d0d8;
+    margin-top: calc(3 * var(--s));
+    font-size: calc(16 * var(--s)); color: #e2e8ee;
   }
-  .s2t-announce.c-gold { border-top-color: var(--gold); }
-  .s2t-announce.c-gold .s2t-announce-title { color: var(--gold); }
-  .s2t-announce.c-green { border-top-color: var(--green); }
-  .s2t-announce.c-green .s2t-announce-title { color: var(--green); }
-  .s2t-announce.c-red { border-top-color: var(--red); }
-  .s2t-announce.c-red .s2t-announce-title { color: var(--red); }
-  .s2t-announce.c-blue { border-top-color: var(--blue); }
-  .s2t-announce.c-blue .s2t-announce-title { color: var(--blue); }
 
-  /* ---- Countdown (s2t-countdown) ---- */
+  /* ---- Reveal (.s2t-reveal) ---- */
+  .s2t-reveal {
+    position: absolute;
+    left: 50%; transform: translateX(-50%);
+    top: calc(204 * var(--s));
+    width: calc(420 * var(--s));
+    padding: calc(14 * var(--s)) calc(22 * var(--s));
+    background: linear-gradient(180deg, rgba(19,25,32,0.92), rgba(11,14,18,0.95));
+    border: 1px solid rgba(255,255,255,0.14);
+    border-top: calc(2 * var(--s)) solid #56b4d3;
+    border-radius: calc(2 * var(--s));
+    display: none;
+    z-index: 21;
+    transition: top 0.2s ease;
+  }
+  .legacy-layout .s2t-reveal { top: calc(148 * var(--s)); }
+  .s2t-reveal.show { display: block; }
+  .s2t-reveal-tag { font-size: calc(11 * var(--s)); letter-spacing: 0.15em; color: #56b4d3; text-transform: uppercase; font-weight: 700; }
+  .s2t-reveal-title { font-size: calc(22 * var(--s)); font-weight: 700; margin-top: calc(2 * var(--s)); }
+  .s2t-reveal-sub { font-size: calc(13 * var(--s)); color: #b8c2cc; }
+
+  /* ---- Countdown (.s2t-countdown) ---- */
   .s2t-countdown {
     position: absolute;
-    top: 36%; left: 50%;
+    left: 50%; top: 44%;
     transform: translate(-50%, -50%);
+    font-size: calc(120 * var(--s));
+    font-weight: 800;
+    color: #dc4c46;
+    text-shadow: 0 calc(4 * var(--s)) calc(18 * var(--s)) rgba(0,0,0,0.85);
     display: none;
-    font-size: 84px; font-weight: 700; letter-spacing: 3px;
-    color: var(--red);
-    text-shadow: 0 3px 8px rgba(0,0,0,0.85);
-    z-index: 22;
+    z-index: 30;
   }
   .s2t-countdown.show { display: block; }
 
-  /* ---- Toasts (s2t-toasts) ---- */
-  .s2t-toasts {
+  /* ---- Top-Right Built-in Map Corner Card (.s2t-card) ---- */
+  .s2t-card {
     position: absolute;
-    top: 148px; right: 16px;
-    width: 330px;
-    display: flex; flex-direction: column; gap: 6px;
-    z-index: 30;
-  }
-  .s2t-toast {
-    display: flex;
-    background: var(--bg-panel);
-    border: 1px solid rgba(255,255,255,0.09);
-    border-radius: 2px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+    top: calc(14 * var(--s));
+    right: calc(16 * var(--s));
+    width: calc(286 * var(--s));
+    display: none;
+    background: linear-gradient(90deg, rgba(12,16,21,0.90), rgba(19,25,32,0.82));
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: calc(2 * var(--s));
     overflow: hidden;
-    animation: fadeSlide 0.18s ease-out;
+    z-index: 15;
   }
-  .s2t-toast-edge { width: 3px; background: #8d98a4; flex-shrink: 0; }
-  .s2t-toast-body { padding: 8px 12px; flex: 1; }
-  .s2t-toast-title {
-    font-size: 13px; font-weight: 700; letter-spacing: 1px;
-    text-transform: uppercase; color: var(--text);
+  .s2t-card.show { display: flex; }
+  .s2t-card-edge { width: calc(4 * var(--s)); background: #de9b35; flex-shrink: 0; }
+  .s2t-card-body { padding: calc(9 * var(--s)) calc(13 * var(--s)); flex: 1; }
+  .s2t-card-tag {
+    font-size: calc(10.5 * var(--s)); font-weight: 700;
+    letter-spacing: 0.16em; text-transform: uppercase; color: #de9b35;
   }
-  .s2t-toast-text { margin-top: 2px; font-size: 14px; color: #c8d0d8; }
-  .s2t-toast.t-info .s2t-toast-edge { background: var(--blue); }
-  .s2t-toast.t-info .s2t-toast-title { color: var(--blue); }
-  .s2t-toast.t-success .s2t-toast-edge { background: var(--green); }
-  .s2t-toast.t-success .s2t-toast-title { color: var(--green); }
-  .s2t-toast.t-warning .s2t-toast-edge { background: var(--gold); }
-  .s2t-toast.t-warning .s2t-toast-title { color: var(--gold); }
-  .s2t-toast.t-danger .s2t-toast-edge { background: var(--red); }
-  .s2t-toast.t-danger .s2t-toast-title { color: var(--red); }
+  .s2t-card-title {
+    font-size: calc(20 * var(--s)); font-weight: 700;
+    letter-spacing: 0.05em; text-transform: uppercase; color: #f0f3f5;
+  }
+  .s2t-card-sub {
+    font-size: calc(13 * var(--s)); color: #c8d0d8; margin-top: calc(2 * var(--s));
+  }
 
-  /* ---- Menu (s2t-menu) ---- */
-  .s2t-menu {
+  /* ---- Top-Left Built-in Activity Feed (.s2t-feed) ---- */
+  .s2t-feed {
     position: absolute;
-    left: 36px; top: 50%;
-    transform: translateY(-50%);
-    width: 440px;
-    background: var(--bg-panel);
-    border: 1px solid var(--border);
-    border-top: 2px solid var(--gold);
-    border-radius: 2px;
-    box-shadow: 0 8px 24px rgba(0,0,0,0.6);
+    left: calc(16 * var(--s));
+    top: calc(158 * var(--s));
+    width: calc(340 * var(--s));
     display: none;
     flex-direction: column;
-    z-index: 40;
+    gap: calc(5 * var(--s));
+    z-index: 15;
+    transition: top 0.2s ease;
+  }
+  .legacy-layout .s2t-feed { top: calc(148 * var(--s)); }
+  .s2t-feed.show { display: flex; }
+  .s2t-feed-row {
+    display: flex;
+    align-items: center;
+    gap: calc(8 * var(--s));
+    padding: calc(5 * var(--s)) calc(10 * var(--s));
+    background: linear-gradient(90deg, rgba(12,16,21,0.88), rgba(12,16,21,0.35));
+    border-left: calc(2 * var(--s)) solid #56b4d3;
+    font-size: calc(13 * var(--s));
+    border-radius: calc(1 * var(--s));
+  }
+  .s2t-feed-row.join  { border-left-color: #55bd62; }
+  .s2t-feed-row.leave { border-left-color: #e08234; }
+  .s2t-feed-tag { font-weight: 700; font-size: calc(10.5 * var(--s)); letter-spacing: 0.1em; text-transform: uppercase; color: #8d98a4; }
+
+  /* ---- Top-Right Toasts (.s2t-toasts) ---- */
+  .s2t-toasts {
+    position: absolute;
+    right: calc(16 * var(--s));
+    top: calc(158 * var(--s));
+    width: calc(330 * var(--s));
+    display: flex;
+    flex-direction: column;
+    gap: calc(7 * var(--s));
+    z-index: 26;
+    transition: top 0.2s ease;
+  }
+  .legacy-layout .s2t-toasts { top: calc(148 * var(--s)); }
+  .s2t-toast {
+    display: flex;
+    background: linear-gradient(90deg, rgba(12,16,21,0.94), rgba(19,25,32,0.88));
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: calc(2 * var(--s));
+    overflow: hidden;
+  }
+  .s2t-toast-edge { width: calc(3 * var(--s)); background: #56b4d3; flex-shrink: 0; }
+  .s2t-toast.t-warning .s2t-toast-edge { background: #de9b35; }
+  .s2t-toast.t-danger  .s2t-toast-edge { background: #dc4c46; }
+  .s2t-toast.t-success .s2t-toast-edge { background: #55bd62; }
+  .s2t-toast-body { padding: calc(7 * var(--s)) calc(11 * var(--s)); }
+  .s2t-toast-title {
+    font-size: calc(11 * var(--s)); font-weight: 700;
+    letter-spacing: 0.12em; text-transform: uppercase; color: #56b4d3;
+  }
+  .s2t-toast.t-warning .s2t-toast-title { color: #de9b35; }
+  .s2t-toast.t-danger  .s2t-toast-title { color: #dc4c46; }
+  .s2t-toast.t-success .s2t-toast-title { color: #55bd62; }
+  .s2t-toast-text { font-size: calc(13.5 * var(--s)); color: #e8edf1; margin-top: calc(1 * var(--s)); }
+
+  /* ---- Bottom-Left Built-in Server Stats (.s2t-stats) ---- */
+  .s2t-stats {
+    position: absolute;
+    left: calc(16 * var(--s));
+    bottom: calc(16 * var(--s));
+    width: calc(272 * var(--s));
+    display: none;
+    flex-direction: column;
+    background: linear-gradient(90deg, rgba(12,16,21,0.90), rgba(19,25,32,0.82));
+    border: 1px solid rgba(255,255,255,0.12);
+    border-left: calc(3 * var(--s)) solid #56b4d3;
+    border-radius: calc(2 * var(--s));
+    padding: calc(10 * var(--s)) calc(13 * var(--s));
+    z-index: 15;
+  }
+  .s2t-stats.show { display: flex; }
+  .s2t-stats-head {
+    font-size: calc(11 * var(--s)); font-weight: 700;
+    letter-spacing: 0.15em; text-transform: uppercase; color: #56b4d3;
+    margin-bottom: calc(6 * var(--s));
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    padding-bottom: calc(4 * var(--s));
+  }
+  .s2t-stats-row {
+    display: flex; justify-content: space-between;
+    font-size: calc(13.5 * var(--s));
+    padding: calc(2 * var(--s)) 0;
+  }
+  .s2t-stats-row span { color: #8d98a4; }
+  .s2t-stats-row b { color: #f0f3f5; }
+
+  /* ---- Right-Center Tracker (.s2t-tracker) ---- */
+  .s2t-tracker {
+    position: absolute;
+    right: calc(16 * var(--s));
+    top: 50%; transform: translateY(-50%);
+    width: calc(260 * var(--s));
+    display: none;
+    flex-direction: column;
+    gap: calc(5 * var(--s));
+    background: rgba(12,16,21,0.86);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-right: calc(2 * var(--s)) solid #55bd62;
+    border-radius: calc(2 * var(--s));
+    padding: calc(9 * var(--s)) calc(12 * var(--s));
+    z-index: 16;
+  }
+  .s2t-tracker.show { display: flex; }
+  .s2t-tracker-title { font-size: calc(11 * var(--s)); font-weight: 700; letter-spacing: 0.14em; color: #55bd62; text-transform: uppercase; }
+  .s2t-tracker-line { font-size: calc(13 * var(--s)); color: #dce3ea; }
+
+  /* ---- Right-Bottom HUD Panel (.s2t-hud-panel) — MOVED from center-right! ---- */
+  .s2t-hud-panel {
+    position: absolute;
+    right: calc(16 * var(--s));
+    bottom: calc(180 * var(--s));
+    width: calc(360 * var(--s));
+    display: none;
+    padding: calc(11 * var(--s)) calc(15 * var(--s));
+    background: linear-gradient(90deg, rgba(12,16,21,0.90), rgba(19,25,32,0.82));
+    border: 1px solid rgba(255,255,255,0.12);
+    border-left: calc(2 * var(--s)) solid #de9b35;
+    border-radius: calc(2 * var(--s));
+    font-size: calc(15 * var(--s));
+    z-index: 16;
+    transition: all 0.2s ease;
+  }
+  .legacy-layout .s2t-hud-panel {
+    right: calc(36 * var(--s));
+    bottom: auto;
+    top: 50%;
+    transform: translateY(-50%);
+    outline: 2px dashed rgba(220,76,70,0.9);
+  }
+  .s2t-hud-panel.show { display: block; }
+
+  /* ---- Highlight overlap badge in Legacy mode ---- */
+  .overlap-badge {
+    position: absolute;
+    bottom: calc(14 * var(--s));
+    right: calc(16 * var(--s));
+    padding: calc(5 * var(--s)) calc(10 * var(--s));
+    background: rgba(220,76,70,0.88);
+    color: #fff;
+    font-size: calc(12 * var(--s));
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    border-radius: calc(2 * var(--s));
+    display: none;
+    z-index: 50;
+  }
+  .legacy-layout .overlap-badge { display: block; }
+
+  /* ---- Menu (.s2t-menu) — Redesigned Modern Tactical Buttons ---- */
+  .s2t-menu {
+    position: absolute;
+    top: 50%;
+    left: calc(36 * var(--s));
+    transform: translateY(-50%);
+    width: calc(448 * var(--s));
+    background: linear-gradient(165deg, rgba(16, 21, 28, 0.92), rgba(10, 14, 19, 0.95));
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: calc(10 * var(--s));
+    box-shadow: 0 calc(16 * var(--s)) calc(42 * var(--s)) rgba(0, 0, 0, 0.62);
+    overflow: hidden;
+    display: none;
+    flex-direction: column;
+    z-index: 35;
+  }
+  .s2t-menu::before {
+    content: '';
+    height: calc(2.5 * var(--s));
+    width: 100%;
+    background: linear-gradient(90deg, rgba(222,155,53,0.95) 0%, rgba(222,155,53,0.35) 55%, transparent 100%);
+    flex-shrink: 0;
   }
   .s2t-menu.show { display: flex; }
-  .s2t-menu.grid { width: 580px; }
+  .s2t-menu.pos-right { left: auto; right: calc(36 * var(--s)); }
+  .s2t-menu.pos-center { left: 50%; transform: translate(-50%, -50%); }
+  .s2t-menu.grid { width: calc(588 * var(--s)); }
 
   .s2t-menu-header {
-    padding: 12px 16px 10px 16px;
-    background: rgba(0,0,0,0.28);
-    border-bottom: 1px solid rgba(255,255,255,0.1);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: calc(15 * var(--s)) calc(18 * var(--s)) calc(12 * var(--s)) calc(18 * var(--s));
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   }
   .s2t-menu-title {
-    font-size: 20px; font-weight: 700; letter-spacing: 1.8px;
-    text-transform: uppercase; color: var(--text);
+    font-size: calc(19 * var(--s));
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: #f4f7fa;
   }
 
   .s2t-menu-rows {
-    padding: 8px 10px 4px 10px;
-    display: flex; flex-direction: column; gap: 3px;
+    padding: calc(10 * var(--s)) calc(12 * var(--s));
+    display: flex;
+    flex-direction: column;
+    gap: calc(6 * var(--s));
   }
   .s2t-menu.grid .s2t-menu-rows {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 6px;
-    padding: 10px;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: calc(8 * var(--s));
   }
 
+  /* Redesigned sleek row button */
   .s2t-menu-row {
-    display: flex; align-items: center;
-    height: 38px;
-    padding: 0 10px;
-    background: rgba(255,255,255,0.03);
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: calc(44 * var(--s));
+    padding: 0 calc(13 * var(--s)) 0 calc(11 * var(--s));
+    background: rgba(255, 255, 255, 0.038);
     border: none;
-    border-left: 2px solid rgba(255,255,255,0.13);
-    border-radius: 1px;
+    outline: none;
+    box-shadow: none;
+    border-radius: calc(7 * var(--s));
+    color: #eaf0f5;
+    font-family: inherit;
     cursor: pointer;
     text-align: left;
-    transition: all 0.06s ease-out;
+    transition: background 0.14s ease, transform 0.12s ease, color 0.12s ease;
   }
   .s2t-menu-row:hover {
-    background: rgba(255,255,255,0.10);
-    border-left-color: var(--gold);
+    background: rgba(255, 255, 255, 0.095);
+    transform: translateX(calc(2 * var(--s)));
+    color: #ffffff;
+  }
+  .s2t-menu-row:active {
+    transform: translateX(calc(1 * var(--s))) scale(0.992);
+  }
+  .s2t-menu-row.is-toggle-on {
+    background: rgba(85, 189, 98, 0.075);
+  }
+  .s2t-menu-row.is-toggle-on:hover {
+    background: rgba(85, 189, 98, 0.145);
+  }
+  .s2t-menu-row.is-toggle-off {
+    background: rgba(255, 255, 255, 0.025);
+    color: #b7c1cc;
+  }
+  .s2t-menu-row.is-toggle-off:hover {
+    background: rgba(220, 76, 70, 0.11);
+    color: #f4f7fa;
   }
   .s2t-menu-row.disabled {
-    opacity: 0.38;
-    background: rgba(0,0,0,0.15);
-    border-left-color: rgba(255,255,255,0.06);
-    cursor: not-allowed;
+    opacity: 0.36;
+    cursor: default;
+    background: rgba(255, 255, 255, 0.02);
   }
   .s2t-menu-row.disabled:hover {
-    background: rgba(0,0,0,0.15);
-    border-left-color: rgba(255,255,255,0.06);
+    background: rgba(255, 255, 255, 0.02);
+    transform: none;
+    color: #eaf0f5;
   }
 
-  .s2t-menu-key {
-    width: 24px; height: 24px;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 14px; font-weight: 700;
-    color: #d5dce2;
-    background: rgba(255,255,255,0.07);
-    border: 1px solid rgba(255,255,255,0.18);
-    border-radius: 1px;
-    margin-right: 12px;
-    flex-shrink: 0;
+  /* Grid card button */
+  .s2t-menu.grid .s2t-menu-row {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
+    width: calc(182 * var(--s));
+    height: calc(88 * var(--s));
+    padding: calc(12 * var(--s)) calc(13 * var(--s));
+    background: rgba(255, 255, 255, 0.042);
+    border-radius: calc(8 * var(--s));
   }
-  .s2t-menu-row:hover:not(.disabled) .s2t-menu-key {
-    background: var(--gold); border-color: var(--gold); color: #0b0e12;
+  .s2t-menu.grid .s2t-menu-row:hover {
+    transform: translateY(calc(-2 * var(--s)));
+    background: rgba(222, 155, 53, 0.14);
+  }
+
+  /* Key index pill */
+  .s2t-menu-key {
+    width: calc(24 * var(--s));
+    height: calc(24 * var(--s));
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: calc(12.5 * var(--s));
+    font-weight: 700;
+    color: #8f9aa8;
+    background: rgba(0, 0, 0, 0.32);
+    border: none;
+    border-radius: calc(6 * var(--s));
+    margin-right: calc(13 * var(--s));
+    flex-shrink: 0;
+    transition: background 0.14s ease, color 0.14s ease;
+  }
+  .s2t-menu-row:hover .s2t-menu-key {
+    background: #de9b35;
+    color: #0b0e12;
+  }
+  .s2t-menu-row.is-toggle-on .s2t-menu-key {
+    color: #7ee089;
+    background: rgba(85, 189, 98, 0.16);
+  }
+  .s2t-menu-row.is-toggle-on:hover .s2t-menu-key {
+    background: #55bd62;
+    color: #0b0e12;
+  }
+  .s2t-menu-row.is-toggle-off:hover .s2t-menu-key {
+    background: #dc4c46;
+    color: #ffffff;
+  }
+  .s2t-menu-row.disabled:hover .s2t-menu-key {
+    background: rgba(0, 0, 0, 0.32);
+    color: #8f9aa8;
+  }
+  .s2t-menu.grid .s2t-menu-key {
+    width: calc(21 * var(--s));
+    height: calc(21 * var(--s));
+    font-size: calc(11.5 * var(--s));
+    margin-right: 0;
+    margin-bottom: calc(6 * var(--s));
   }
 
   .s2t-menu-text {
-    flex: 1; font-size: 17px; font-weight: 600; color: #eef2f5;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
-  .s2t-menu-sub {
-    margin-left: 10px;
-    font-size: 12px; font-weight: 700; letter-spacing: 0.8px;
-    text-transform: uppercase; color: var(--gold);
+    flex: 1;
+    font-size: calc(16.5 * var(--s));
+    font-weight: 600;
+    letter-spacing: 0.015em;
   }
 
-  /* Grid tile overrides */
-  .s2t-menu.grid .s2t-menu-row {
-    flex-direction: column; align-items: flex-start; justify-content: flex-start;
-    height: 88px; padding: 8px 10px;
-    border: 1px solid rgba(255,255,255,0.08);
-    border-top: 2px solid rgba(255,255,255,0.15);
+  /* Sliding Toggle Switch with Check/Cross Knob */
+  .s2t-switch {
+    position: relative;
+    width: calc(46 * var(--s));
+    height: calc(24 * var(--s));
+    border-radius: 999px;
+    background: rgba(220, 76, 70, 0.28);
+    display: inline-flex;
+    align-items: center;
+    padding: calc(3 * var(--s));
+    flex-shrink: 0;
+    transition: background 0.16s ease;
   }
-  .s2t-menu.grid .s2t-menu-row:hover:not(.disabled) {
-    border-top-color: var(--gold);
+  .s2t-switch.is-on {
+    background: rgba(85, 189, 98, 0.40);
   }
-  .s2t-menu.grid .s2t-menu-key {
-    width: 20px; height: 20px; font-size: 12px; margin-right: 0; margin-bottom: 6px;
+  .s2t-switch-knob {
+    width: calc(18 * var(--s));
+    height: calc(18 * var(--s));
+    border-radius: 50%;
+    background: #dc4c46;
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transform: translateX(0);
+    transition: transform 0.16s cubic-bezier(.32,.72,0,1), background 0.16s ease;
   }
-  .s2t-menu.grid .s2t-menu-text { width: 100%; font-size: 17px; font-weight: 700; flex: none; }
-  .s2t-menu.grid .s2t-menu-sub { margin-left: 0; margin-top: 2px; font-size: 11px; }
+  .s2t-switch.is-on .s2t-switch-knob {
+    background: #55bd62;
+    color: #08150a;
+    transform: translateX(calc(22 * var(--s)));
+  }
 
-  /* Nav bar */
+  /* Soft category tag pill for non-toggle rows */
+  .s2t-tag-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(5 * var(--s));
+    padding: calc(3.5 * var(--s)) calc(9 * var(--s));
+    border-radius: calc(5 * var(--s));
+    font-size: calc(11 * var(--s));
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    background: rgba(222, 155, 53, 0.13);
+    color: #ebb055;
+    margin-left: calc(8 * var(--s));
+  }
+  .s2t-menu-chev {
+    color: rgba(255, 255, 255, 0.30);
+    margin-left: calc(6 * var(--s));
+    display: inline-flex;
+    transition: transform 0.12s ease, color 0.12s ease;
+  }
+  .s2t-menu-row:hover .s2t-menu-chev {
+    color: #f4f7fa;
+    transform: translateX(calc(2 * var(--s)));
+  }
+  .s2t-menu.grid .s2t-tag-pill {
+    margin-left: 0;
+    margin-top: calc(4 * var(--s));
+    font-size: calc(10.5 * var(--s));
+  }
+  .s2t-menu.grid .s2t-menu-chev { display: none; }
+
+  /* Borderless, shadowless sleek navigation footer */
   .s2t-menu-nav {
-    display: flex; align-items: center;
-    padding: 8px 10px;
-    background: rgba(0,0,0,0.22);
-    border-top: 1px solid rgba(255,255,255,0.08);
-    gap: 6px;
+    display: flex;
+    align-items: center;
+    gap: calc(7 * var(--s));
+    padding: calc(10 * var(--s)) calc(12 * var(--s)) calc(12 * var(--s)) calc(12 * var(--s));
+    background: rgba(0, 0, 0, 0.24);
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
   }
   .s2t-menu-nav-btn {
-    display: flex; align-items: center;
-    height: 30px; padding: 0 10px;
-    background: rgba(255,255,255,0.04);
-    border: 1px solid rgba(255,255,255,0.10);
-    border-radius: 1px;
+    display: inline-flex;
+    align-items: center;
+    gap: calc(7 * var(--s));
+    height: calc(32 * var(--s));
+    padding: 0 calc(12 * var(--s)) 0 calc(8 * var(--s));
+    background: rgba(255, 255, 255, 0.055);
+    border: none;
+    outline: none;
+    box-shadow: none;
+    border-radius: calc(6 * var(--s));
+    font-family: inherit;
+    font-size: calc(12.5 * var(--s));
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #c8d2dc;
     cursor: pointer;
+    transition: background 0.12s ease, color 0.12s ease;
   }
-  .s2t-menu-nav-btn:hover { background: rgba(255,255,255,0.12); }
-  .s2t-menu-close { margin-left: auto; border-color: rgba(220,76,70,0.3); }
-  .s2t-menu-close:hover { background: rgba(220,76,70,0.18); border-color: rgba(220,76,70,0.55); }
+  .s2t-menu-nav-btn:hover {
+    background: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+  }
+  .s2t-menu-nav-btn.close {
+    margin-left: auto;
+    background: rgba(220, 76, 70, 0.14);
+    color: #f4b6b3;
+  }
+  .s2t-menu-nav-btn.close:hover {
+    background: rgba(220, 76, 70, 0.28);
+    color: #ffffff;
+  }
   .s2t-menu-nav-key {
-    width: 18px; height: 18px;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 11px; font-weight: 700;
-    color: #0b0e12; background: #9aa5b1; border-radius: 1px; margin-right: 7px;
+    width: calc(19 * var(--s));
+    height: calc(19 * var(--s));
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.12);
+    color: #e6ecf2;
+    font-size: calc(11 * var(--s));
+    font-weight: 700;
+    border-radius: calc(4 * var(--s));
   }
-  .s2t-menu-close .s2t-menu-nav-key { background: var(--red); color: #fff; }
-  .s2t-menu-nav-text {
-    font-size: 13px; font-weight: 600; letter-spacing: 0.6px;
-    text-transform: uppercase; color: #d5dce2;
+  .s2t-menu-nav-btn.close .s2t-menu-nav-key {
+    background: rgba(220, 76, 70, 0.85);
+    color: #ffffff;
   }
   .s2t-menu-footer {
-    padding: 0 12px 8px 12px;
-    background: rgba(0,0,0,0.22);
-    text-align: right; font-size: 11px; letter-spacing: 1px;
-    text-transform: uppercase; color: #7d8894;
+    padding: 0 calc(14 * var(--s)) calc(9 * var(--s)) calc(14 * var(--s));
+    background: rgba(0, 0, 0, 0.24);
+    text-align: right;
+    font-size: calc(11 * var(--s));
+    letter-spacing: 0.09em;
+    color: #6e7b8a;
   }
 
-  @keyframes fadeSlide {
-    from { opacity: 0; transform: translateY(-4px); }
-    to { opacity: 1; transform: translateY(0); }
+  /* ---- Legend below viewport ---- */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 8px 0 2px 0;
+    font-size: 11.5px;
+    color: var(--muted-foreground, #9aa5b1);
   }
+  .legend b { color: var(--foreground, #eef2f5); }
 </style>
 </head>
 <body>
 
-  <div class="switcher">
-    <div class="switcher-brand">CS2 Panorama UI</div>
-    <button class="tab-btn active" onclick="setPlugin('admin')">AdminCommands</button>
-    <button class="tab-btn" onclick="setPlugin('mapchooser')">MapChooser</button>
-    <button class="tab-btn" onclick="setPlugin('votes')">Votes</button>
-    <button class="tab-btn" onclick="setPlugin('bans')">Bans</button>
-    <button class="tab-btn" onclick="setPlugin('comms')">Comms</button>
-    <button class="tab-btn" onclick="setPlugin('fun')">FunCommands</button>
-    <button class="tab-btn" onclick="setPlugin('chat')">AdminChat</button>
-    <div class="switcher-right" id="sub-controls"></div>
+  <div class="ctrl-bar" id="tabs">
+    <span class="ctrl-title">Panorama v1.0.15</span>
+    <button class="tab active" data-scene="hud">!hud &amp; Yeni Widget'lar</button>
+    <button class="tab" data-scene="stress">Çakışma Testi (Tümü)</button>
+    <button class="tab" data-scene="admin">!admin</button>
+    <button class="tab" data-scene="mapchooser">MapChooser</button>
+    <button class="tab" data-scene="votes">Votes</button>
+    <button class="tab" data-scene="bans">Bans</button>
+    <button class="tab" data-scene="comms">Comms</button>
+    <button class="tab" data-scene="fun">Fun</button>
+    <button class="tab" data-scene="chat">AdminChat</button>
   </div>
 
-  <div class="viewport">
-    <div class="cs2-radar">RADAR // DE_MIRAGE</div>
-    <div class="cs2-topbar">
-      <div class="cs2-team-box cs2-team-ct">9</div>
-      <div class="cs2-clock">1:24</div>
-      <div class="cs2-team-box cs2-team-t">7</div>
+  <div class="sub-bar">
+    <div class="sub-group" id="subs"></div>
+    <div class="sub-group">
+      <button class="pill ok" id="layout-toggle" title="Güncel düzeltilmiş CSS ile önceki çakışmalı konumları karşılaştır">
+        Düzen: Güncel (Çakışmasız)
+      </button>
     </div>
-    <div class="crosshair"></div>
-    <div class="cs2-bottombar">
-      <div class="cs2-hp-box"><span class="cs2-hp-num">100</span><span class="cs2-hp-lbl">HP</span></div>
-      <div class="cs2-hp-box"><span class="cs2-hp-num">100</span><span class="cs2-hp-lbl">ARMOR</span></div>
-    </div>
+  </div>
 
-    <div id="overlay" class="s2t-overlay"><div id="overlay-text" class="s2t-overlay-text"></div></div>
+  <div class="cs2-wrap">
+    <div class="cs2-stage" id="stage">
+      <div class="cs2-horizon"></div>
+      <div class="cs2-crosshair"></div>
 
-    <div class="s2t-status">
-      <div id="status-chip" class="s2t-chip">
-        <span id="status-lbl" class="s2t-chip-label"></span>
-        <span id="status-val" class="s2t-chip-value"></span>
+      <!-- Simulated CS2 vanilla HUD -->
+      <div class="cs2-radar">Radar Area</div>
+      <div class="cs2-topbar">
+        <div class="cs2-tbox ct">8</div>
+        <div class="cs2-clock">1:24</div>
+        <div class="cs2-tbox t">6</div>
       </div>
-    </div>
-
-    <div id="timer" class="s2t-timer">
-      <div class="s2t-timer-pill">
-        <div class="s2t-timer-pill-dot"></div>
-        <span id="timer-tag" class="s2t-timer-pill-text"></span>
+      <div class="cs2-bottom">
+        <div class="cs2-hp"><b>100</b><span>HP</span></div>
+        <div class="cs2-hp"><b>100</b><span>ARMOR</span></div>
+        <div class="cs2-hp"><b>30</b><span>/ 90</span></div>
       </div>
-      <span id="timer-num" class="s2t-timer-num"></span>
-      <span id="timer-sub" class="s2t-timer-sub"></span>
-    </div>
 
-    <div id="announce" class="s2t-announce">
-      <div id="announce-title" class="s2t-announce-title"></div>
-      <div id="announce-sub" class="s2t-announce-sub"></div>
-    </div>
+      <!-- Overlays -->
+      <div id="overlay" class="s2t-overlay"><span id="overlay-text" class="s2t-overlay-text"></span></div>
 
-    <div id="countdown" class="s2t-countdown"></div>
-
-    <div id="toasts" class="s2t-toasts"></div>
-
-    <div id="menu" class="s2t-menu show">
-      <div class="s2t-menu-header">
-        <div id="menu-title" class="s2t-menu-title">ADMIN MENU</div>
+      <!-- Status Chips -->
+      <div class="s2t-status">
+        <div id="chip" class="s2t-chip">
+          <span id="chip-lbl" class="s2t-chip-label"></span>
+          <span id="chip-val" class="s2t-chip-value"></span>
+        </div>
       </div>
-      <div id="menu-rows" class="s2t-menu-rows"></div>
-      <div class="s2t-menu-nav">
-        <div class="s2t-menu-nav-btn"><span class="s2t-menu-nav-key">7</span><span class="s2t-menu-nav-text">Prev</span></div>
-        <div class="s2t-menu-nav-btn"><span class="s2t-menu-nav-key">8</span><span class="s2t-menu-nav-text">Next</span></div>
-        <div class="s2t-menu-nav-btn s2t-menu-close"><span class="s2t-menu-nav-key">9</span><span class="s2t-menu-nav-text">Close</span></div>
+
+      <!-- Timer -->
+      <div id="timer" class="s2t-timer">
+        <div class="s2t-timer-dot"></div>
+        <span id="timer-tag" class="s2t-timer-tag"></span>
+        <span id="timer-num" class="s2t-timer-num"></span>
+        <span id="timer-sub" class="s2t-timer-sub"></span>
       </div>
-      <div id="menu-footer" class="s2t-menu-footer">1 / 2</div>
+
+      <!-- HUD Top Text -->
+      <div id="hud-top" class="s2t-hud-top"></div>
+
+      <!-- Announce -->
+      <div id="announce" class="s2t-announce">
+        <div id="announce-title" class="s2t-announce-title"></div>
+        <div id="announce-sub" class="s2t-announce-sub"></div>
+      </div>
+
+      <!-- Reveal -->
+      <div id="reveal" class="s2t-reveal">
+        <div class="s2t-reveal-tag">ACHIEVEMENT / REVEAL</div>
+        <div class="s2t-reveal-title">SURF WR RECORD</div>
+        <div class="s2t-reveal-sub">Devrim completed surf_ski_2_go in 00:41.28</div>
+      </div>
+
+      <!-- Countdown -->
+      <div id="countdown" class="s2t-countdown"></div>
+
+      <!-- Built-in: Map Corner Card (Top-Right) -->
+      <div id="card" class="s2t-card">
+        <div class="s2t-card-edge"></div>
+        <div class="s2t-card-body">
+          <div class="s2t-card-tag">SERVER CARD · !hudcard</div>
+          <div class="s2t-card-title">de_mirage</div>
+          <div class="s2t-card-sub">Online: 14 / 24 · Uptime: 02:18:45</div>
+        </div>
+      </div>
+
+      <!-- Built-in: Activity Feed (Top-Left) -->
+      <div id="feed" class="s2t-feed">
+        <div class="s2t-feed-row"><span class="s2t-feed-tag">MAP</span><span>de_mirage loaded</span></div>
+        <div class="s2t-feed-row join"><span class="s2t-feed-tag">JOIN</span><span>Devrim joined the server</span></div>
+        <div class="s2t-feed-row leave"><span class="s2t-feed-tag">LEFT</span><span>ropz disconnected</span></div>
+      </div>
+
+      <!-- Toasts (Top-Right) -->
+      <div id="toasts" class="s2t-toasts"></div>
+
+      <!-- Built-in: Server Stats (Bottom-Left) -->
+      <div id="stats" class="s2t-stats">
+        <div class="s2t-stats-head">SERVER STATS · !hudstats</div>
+        <div class="s2t-stats-row"><span>Map</span><b>de_mirage</b></div>
+        <div class="s2t-stats-row"><span>Players</span><b>10 alive / 14 total</b></div>
+        <div class="s2t-stats-row"><span>Teams</span><b>CT: 7 &nbsp; T: 7</b></div>
+        <div class="s2t-stats-row"><span>Uptime</span><b>02:18:45</b></div>
+      </div>
+
+      <!-- Tracker (Center-Right) -->
+      <div id="tracker" class="s2t-tracker">
+        <div class="s2t-tracker-title">TRACKER (.s2t-tracker)</div>
+        <div class="s2t-tracker-line">Zone: Stage 3 / 6</div>
+        <div class="s2t-tracker-line">Speed: 1,142 u/s</div>
+      </div>
+
+      <!-- HUD Panel (Moved to Bottom-Right to avoid tracker overlap) -->
+      <div id="hud-panel" class="s2t-hud-panel">
+        <b style="color:#de9b35;">HUD PANEL</b> — Sağ alt (<code>margin-bottom: 180px</code>); önceki sürümde sağ ortada <code>.s2t-tracker</code> üstüne biniyordu.
+      </div>
+
+      <!-- Menu (s2t_menu.xml) -->
+      <div id="menu" class="s2t-menu">
+        <div class="s2t-menu-header">
+          <div id="menu-title" class="s2t-menu-title"></div>
+        </div>
+        <div id="menu-rows" class="s2t-menu-rows"></div>
+        <div class="s2t-menu-nav">
+          <button type="button" class="s2t-menu-nav-btn"><span class="s2t-menu-nav-key">7</span><span>Prev</span></button>
+          <button type="button" class="s2t-menu-nav-btn"><span class="s2t-menu-nav-key">8</span><span>Next</span></button>
+          <button type="button" class="s2t-menu-nav-btn close"><span class="s2t-menu-nav-key">9</span><span>Close</span></button>
+        </div>
+        <div id="menu-footer" class="s2t-menu-footer"></div>
+      </div>
+
+      <div class="overlap-badge">Önceki CSS — sağ-orta &amp; üst-orta çakışmalı</div>
     </div>
+  </div>
+
+  <div class="legend">
+    <span><b>Kaynak:</b> <code>s2t_hud.xml</code>, <code>s2t_hud.css</code>, <code>s2t_menu.xml</code>, <code>s2t_menu.css</code></span>
+    <span><b>İpucu:</b> <code>!hud</code> sekmesinde satırlara tıklayarak <b>ON/OFF</b> durumunu canlı test edebilirsin.</span>
+    <span><b>Not:</b> Üstteki <b>Düzen</b> düğmesi ile eski/yeni CSS konum farkını anında görebilirsin.</span>
   </div>
 
 <script>
+const hudState = {
+  stats: true,
+  card: true,
+  feed: true,
+  toasts: true,
+  timers: true,
+  chips: true,
+  announce: true
+};
+
+let currentScene = 'hud';
+let currentSub = 'live';
+let legacy = false;
+
+const el = id => document.getElementById(id);
+
+function clearAll() {
+  el('menu').className = 's2t-menu';
+  el('timer').className = 's2t-timer';
+  el('hud-top').className = 's2t-hud-top';
+  el('announce').className = 's2t-announce';
+  el('reveal').className = 's2t-reveal';
+  el('countdown').className = 's2t-countdown';
+  el('chip').className = 's2t-chip';
+  el('overlay').className = 's2t-overlay';
+  el('card').className = 's2t-card';
+  el('feed').className = 's2t-feed';
+  el('stats').className = 's2t-stats';
+  el('tracker').className = 's2t-tracker';
+  el('hud-panel').className = 's2t-hud-panel';
+  el('toasts').innerHTML = '';
+}
+
+function showMenu(title, opts, rows) {
+  const m = el('menu');
+  const pos = opts.pos ? ' ' + opts.pos : '';
+  m.className = 's2t-menu show' + (opts.grid ? ' grid' : '') + pos;
+  el('menu-title').textContent = title;
+  el('menu-footer').textContent = opts.footer || '1 / 1';
+  const wrap = el('menu-rows');
+  wrap.innerHTML = '';
+  rows.forEach((r, i) => {
+    const b = document.createElement('button');
+    const isOn = r.sub === 'ON';
+    const isOff = r.sub === 'OFF';
+    const toggleCls = isOn ? ' is-toggle-on' : (isOff ? ' is-toggle-off' : '');
+    b.className = 's2t-menu-row' + (r.disabled ? ' disabled' : '') + toggleCls;
+    let rightHtml = '';
+    if (isOn || isOff) {
+      const icon = isOn
+        ? '<svg viewBox="0 0 16 16" width="68%" height="68%" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-label="Açık"><path d="M3 8.4l3.2 3.2 6.8-6.8"/></svg>'
+        : '<svg viewBox="0 0 16 16" width="62%" height="62%" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-label="Kapalı"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
+      rightHtml = `<span class="s2t-switch${isOn ? ' is-on' : ''}"><span class="s2t-switch-knob">${icon}</span></span>`;
+    } else if (r.sub) {
+      rightHtml = `<span class="s2t-tag-pill">${r.sub}</span><span class="s2t-menu-chev"><svg viewBox="0 0 16 16" style="width:calc(12*var(--s));height:calc(12*var(--s))" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5L10.5 8 6 12.5"/></svg></span>`;
+    }
+    b.innerHTML = `<span class="s2t-menu-key">${i + 1}</span><span class="s2t-menu-text">${r.label}</span>${rightHtml}`;
+    if (r.onClick) b.onclick = r.onClick;
+    wrap.appendChild(b);
+  });
+}
+
+function addToast(cls, title, text) {
+  const t = document.createElement('div');
+  t.className = 's2t-toast ' + cls;
+  t.innerHTML = `<div class="s2t-toast-edge"></div><div class="s2t-toast-body"><div class="s2t-toast-title">${title}</div><div class="s2t-toast-text">${text}</div></div>`;
+  el('toasts').appendChild(t);
+}
+
+function showTimer(cls, tag, num, sub) {
+  el('timer').className = 's2t-timer show ' + cls;
+  el('timer-tag').textContent = tag;
+  el('timer-num').textContent = num;
+  el('timer-sub').textContent = sub;
+}
+
+function showChip(cls, lbl, val) {
+  el('chip').className = 's2t-chip show ' + cls;
+  el('chip-lbl').textContent = lbl;
+  el('chip-val').textContent = val;
+}
+
+function showAnnounce(cls, title, sub) {
+  el('announce').className = 's2t-announce show ' + cls;
+  el('announce-title').textContent = title;
+  el('announce-sub').textContent = sub;
+}
+
 const SCENES = {
+  hud: {
+    subs: [
+      { id: 'live', label: '!hud Canlı Menü' },
+      { id: 'widgets', label: 'Sadece Yerleşik Widget\'lar' }
+    ],
+    render(sub) {
+      if (hudState.stats) el('stats').classList.add('show');
+      if (hudState.card) el('card').classList.add('show');
+      if (hudState.feed) el('feed').classList.add('show');
+      if (hudState.chips) showChip('c-green', 'HUD', 'ACTIVE');
+      if (hudState.timers) showTimer('c-gold', 'NEXT MAP', '12:40', 'de_mirage');
+      if (hudState.toasts) addToast('t-info', 'CUSTOMHUD', 'Toggle any widget from !hud menu.');
+      if (sub === 'live') {
+        showMenu('HUD SETTINGS (!hud)', { pos: 'pos-right', footer: '1 / 2' }, [
+          { label: 'Server Stats Widget', sub: hudState.stats ? 'ON' : 'OFF', onClick: () => { hudState.stats = !hudState.stats; render(); } },
+          { label: 'Map Corner Card', sub: hudState.card ? 'ON' : 'OFF', onClick: () => { hudState.card = !hudState.card; render(); } },
+          { label: 'Activity Feed', sub: hudState.feed ? 'ON' : 'OFF', onClick: () => { hudState.feed = !hudState.feed; render(); } },
+          { label: 'Toasts', sub: hudState.toasts ? 'ON' : 'OFF', onClick: () => { hudState.toasts = !hudState.toasts; render(); } },
+          { label: 'Timers & Countdown', sub: hudState.timers ? 'ON' : 'OFF', onClick: () => { hudState.timers = !hudState.timers; render(); } },
+          { label: 'Status Chips', sub: hudState.chips ? 'ON' : 'OFF', onClick: () => { hudState.chips = !hudState.chips; render(); } }
+        ]);
+      }
+    }
+  },
+  stress: {
+    subs: [
+      { id: 'announce', label: 'Announce + Top + Timer + Chip' },
+      { id: 'reveal', label: 'Reveal + Panel + Tracker' }
+    ],
+    render(sub) {
+      el('stats').classList.add('show');
+      el('card').classList.add('show');
+      el('feed').classList.add('show');
+      el('tracker').classList.add('show');
+      el('hud-panel').classList.add('show');
+      showChip('c-orange', 'MODE', 'WARMUP');
+      showTimer('c-gold', 'MAP VOTE', '0:14', '6 / 10 VOTED');
+      el('hud-top').textContent = 's2t-hud-top (margin-top: 160px)';
+      el('hud-top').classList.add('show');
+      addToast('t-warning', 'OVERLAP CHECK', 'Top-right card + toast spacing verified.');
+      if (sub === 'announce') {
+        showAnnounce('c-gold', 'CHANGING MAP', 'de_inferno (margin-top: 204px)');
+      } else {
+        el('reveal').classList.add('show');
+      }
+    }
+  },
   admin: {
     subs: [
       { id: 'main', label: '!admin Ana Menü' },
-      { id: 'players', label: 'Oyuncu Seçimi' },
       { id: 'slap', label: 'Slap Grid (3x2)' },
       { id: 'map', label: 'Harita Değişimi' }
     ],
     render(sub) {
       if (sub === 'main') {
-        showMenu('ADMIN MENU', false, '1 / 2', [
-          ['Kick Player', 'PLAYER'], ['Slay Player', 'PLAYER'], ['Slap Player', 'PLAYER'],
-          ['Respawn Player', 'PLAYER'], ['Switch Team', 'PLAYER'], ['Change Map', 'SERVER']
+        showMenu('ADMIN MENU', { footer: '1 / 2' }, [
+          { label: 'Kick Player', sub: 'PLAYER' },
+          { label: 'Slay Player', sub: 'PLAYER' },
+          { label: 'Slap Player', sub: 'PLAYER' },
+          { label: 'Respawn Player', sub: 'PLAYER' },
+          { label: 'Switch Team', sub: 'PLAYER' },
+          { label: 'Change Map', sub: 'SERVER' }
         ]);
-        addToast('t-warning', 'ADMIN', 'Admin Slynx slapped Devrim (5 damage).');
-      } else if (sub === 'players') {
-        showMenu('PICK A PLAYER', false, '1 / 1', [
-          ['Devrim', 'CT | 100 HP'], ['s1mple', 'T | 64 HP'], ['NiKo', 'CT | DEAD'],
-          ['RootAdmin', 'IMMUNE', true], ['ropz', 'T | 100 HP']
-        ]);
+        addToast('t-warning', 'ADMIN', 'Admin slapped Devrim (5 damage).');
       } else if (sub === 'slap') {
-        showMenu('SLAP DAMAGE', true, '1 / 2', [
-          ['0 HP', 'SLAP'], ['1 HP', 'SLAP'], ['5 HP', 'SLAP'],
-          ['10 HP', 'SLAP'], ['20 HP', 'SLAP'], ['50 HP', 'SLAP']
+        showMenu('SLAP DAMAGE', { grid: true, footer: '1 / 2' }, [
+          { label: '0 HP', sub: 'SLAP' }, { label: '1 HP', sub: 'SLAP' }, { label: '5 HP', sub: 'SLAP' },
+          { label: '10 HP', sub: 'SLAP' }, { label: '20 HP', sub: 'SLAP' }, { label: '50 HP', sub: 'SLAP' }
         ]);
-      } else if (sub === 'map') {
+      } else {
         showAnnounce('c-gold', 'CHANGING MAP', 'de_inferno');
-        addToast('t-warning', 'ADMIN', 'Admin Slynx changed map to de_inferno.');
+        addToast('t-warning', 'ADMIN', 'Map changed to de_inferno.');
       }
     }
   },
   mapchooser: {
     subs: [
       { id: 'vote', label: 'Harita Oylaması' },
-      { id: 'nominate', label: '!nominate Menüsü' },
-      { id: 'result', label: 'Oylama Sonucu' }
+      { id: 'nominate', label: '!nominate' },
+      { id: 'result', label: 'Sonuç' }
     ],
     render(sub) {
       if (sub === 'vote') {
-        showMenu('VOTE FOR NEXT MAP', false, '1 / 1', [
-          ['de_inferno', 'NOMINATED'], ['de_nuke', 'NOMINATED'],
-          ['de_ancient', 'MAP'], ['de_anubis', 'MAP'], ['Extend Current Map', 'EXTEND']
+        showMenu('VOTE FOR NEXT MAP', { footer: '1 / 1' }, [
+          { label: 'de_inferno', sub: 'NOMINATED' },
+          { label: 'de_nuke', sub: 'NOMINATED' },
+          { label: 'de_ancient', sub: 'MAP' },
+          { label: 'de_anubis', sub: 'MAP' },
+          { label: 'Extend Current Map', sub: 'EXTEND' }
         ]);
         showTimer('c-gold', 'MAP VOTE', '0:14', '6 / 10 VOTED');
-        addToast('t-info', 'ROCK THE VOTE', 'Devrim wants to rock the vote (4 / 6)');
+        addToast('t-info', 'ROCK THE VOTE', 'Devrim wants to rock the vote (4 / 6).');
       } else if (sub === 'nominate') {
-        showMenu('NOMINATE A MAP', false, '1 / 2', [
-          ['de_mirage', 'CURRENT', true], ['de_dust2', 'RECENT', true],
-          ['de_inferno', 'NOMINATED', true], ['de_nuke', 'NOMINATE'],
-          ['de_overpass', 'NOMINATE'], ['de_vertigo', 'NOMINATE']
+        showMenu('NOMINATE A MAP', { footer: '1 / 2' }, [
+          { label: 'de_mirage', sub: 'CURRENT', disabled: true },
+          { label: 'de_dust2', sub: 'RECENT', disabled: true },
+          { label: 'de_inferno', sub: 'NOMINATED', disabled: true },
+          { label: 'de_nuke', sub: 'NOMINATE' },
+          { label: 'de_overpass', sub: 'NOMINATE' },
+          { label: 'de_vertigo', sub: 'NOMINATE' }
         ]);
-      } else if (sub === 'result') {
-        showAnnounce('c-gold', 'NEXT MAP', 'de_inferno (7/10)');
-        addToast('t-success', 'MAP VOTE', 'de_inferno');
+      } else {
+        showAnnounce('c-gold', 'NEXT MAP', 'de_inferno (7 / 10)');
+        addToast('t-success', 'MAP VOTE', 'de_inferno won.');
       }
     }
   },
   votes: {
     subs: [
-      { id: 'votekick', label: '!votekick (Kırmızı)' },
-      { id: 'custom', label: '!vote Özel Anket' },
-      { id: 'passed', label: 'Oylama Geçti' }
+      { id: 'kick', label: '!votekick' },
+      { id: 'pass', label: 'Oylama Geçti' }
     ],
     render(sub) {
-      if (sub === 'votekick') {
-        showMenu('KICK PLAYER DEVRIM?', false, '1 / 1', [
-          ['Yes', 'ACCEPT'], ['No', 'DECLINE']
+      if (sub === 'kick') {
+        showMenu('KICK PLAYER DEVRIM?', { footer: '1 / 1' }, [
+          { label: 'Yes', sub: 'ACCEPT' },
+          { label: 'No', sub: 'DECLINE' }
         ]);
         showTimer('c-red', 'VOTE KICK', '0:12', '5 / 10 VOTED');
         addToast('t-info', 'VOTE CAST', 'Yes');
-      } else if (sub === 'custom') {
-        showMenu('KNIFE ROUND NEXT?', false, '1 / 1', [
-          ['Yes, Knife Mid', 'OPTION'], ['No, Play Normal', 'OPTION'], ['Pistol Only', 'OPTION']
-        ]);
-        showTimer('c-gold', 'VOTE', '0:18', '3 / 10 VOTED');
-      } else if (sub === 'passed') {
+      } else {
         showAnnounce('c-green', 'VOTE PASSED', '80% (8 votes)');
       }
     }
   },
   bans: {
     subs: [
-      { id: 'players', label: '!banmenu Oyuncu' },
       { id: 'duration', label: 'Süre Grid (3x2)' },
       { id: 'reason', label: 'Sebep + Toast' }
     ],
     render(sub) {
-      if (sub === 'players') {
-        showMenu('BAN PLAYER', false, '1 / 1', [
-          ['Cheater123', 'T'], ['Griefer99', 'CT'], ['RootAdmin', 'IMMUNE', true]
+      if (sub === 'duration') {
+        showMenu('BAN DURATION', { grid: true, footer: '1 / 1' }, [
+          { label: '10m', sub: 'DURATION' }, { label: '30m', sub: 'DURATION' }, { label: '1h', sub: 'DURATION' },
+          { label: '1d', sub: 'DURATION' }, { label: '1w', sub: 'DURATION' }, { label: 'Permanent', sub: 'FOREVER' }
         ]);
-      } else if (sub === 'duration') {
-        showMenu('BAN DURATION', true, '1 / 1', [
-          ['10m', 'DURATION'], ['30m', 'DURATION'], ['1h', 'DURATION'],
-          ['1d', 'DURATION'], ['1w', 'DURATION'], ['Permanent', 'FOREVER']
+      } else {
+        showMenu('BAN REASON', { footer: '1 / 1' }, [
+          { label: 'Cheating', sub: 'REASON' }, { label: 'Griefing', sub: 'REASON' },
+          { label: 'Toxic / Abuse', sub: 'REASON' }, { label: 'Spam', sub: 'REASON' }
         ]);
-      } else if (sub === 'reason') {
-        showMenu('BAN REASON', false, '1 / 1', [
-          ['Cheating', 'REASON'], ['Griefing', 'REASON'], ['Toxic / Abuse', 'REASON'],
-          ['Spam', 'REASON'], ['Exploiting', 'REASON'], ['Rule Violation', 'REASON']
-        ]);
-        addToast('t-danger', 'PLAYER BANNED', 'Admin Slynx banned Cheater123 permanently (Cheating).');
+        addToast('t-danger', 'PLAYER BANNED', 'Cheater123 banned permanently (Cheating).');
       }
     }
   },
   comms: {
     subs: [
       { id: 'main', label: '!commsmenu' },
-      { id: 'players', label: 'Oyuncu Durumları' },
-      { id: 'silenced', label: 'Silenced Chip + Toast' }
+      { id: 'chip', label: 'Silenced Chip' }
     ],
     render(sub) {
       if (sub === 'main') {
-        showMenu('COMMS MANAGEMENT', false, '1 / 1', [
-          ['Mute Player', 'VOICE'], ['Gag Player', 'CHAT'], ['Silence Player', 'VOICE + CHAT'],
-          ['Unmute Player', 'RESTORE'], ['Ungag Player', 'RESTORE'], ['Unsilence Player', 'RESTORE']
+        showMenu('COMMS MANAGEMENT', { footer: '1 / 1' }, [
+          { label: 'Mute Player', sub: 'VOICE' }, { label: 'Gag Player', sub: 'CHAT' },
+          { label: 'Silence Player', sub: 'VOICE + CHAT' }, { label: 'Unsilence Player', sub: 'RESTORE' }
         ]);
-      } else if (sub === 'players') {
-        showMenu('SILENCE PLAYER', false, '1 / 1', [
-          ['ToxicUser', 'MUTED'], ['Spammer', 'GAGGED'], ['Troll99', 'SILENCED'],
-          ['CleanPlayer', 'ACTIVE'], ['RootAdmin', 'IMMUNE', true]
-        ]);
-      } else if (sub === 'silenced') {
+      } else {
         showChip('c-red', 'COMMS', 'SILENCED');
         addToast('t-danger', 'COMMS RESTRICTED', 'You were silenced for 30m.');
         addToast('t-warning', 'CHAT GAGGED', 'for 30m');
@@ -717,151 +1300,78 @@ const SCENES = {
   },
   fun: {
     subs: [
-      { id: 'menu', label: '!fun Menüsü' },
-      { id: 'timebomb', label: 'Time Bomb Sayaç' },
+      { id: 'bomb', label: 'Time Bomb' },
       { id: 'freeze', label: 'Freeze Overlay' },
       { id: 'burn', label: 'Burn Overlay' }
     ],
     render(sub) {
-      if (sub === 'menu') {
-        showMenu('FUN COMMANDS', false, '1 / 2', [
-          ['Beacon', 'TOGGLE'], ['Freeze', 'EFFECT'], ['Burn', 'EFFECT'],
-          ['Time Bomb', 'EXPLOSIVE'], ['Fire Bomb', 'INCENDIARY'], ['Freeze Bomb', 'CRYO']
-        ]);
-        addToast('t-info', 'FUN COMMAND', 'Admin Slynx set a beacon on Devrim.');
-      } else if (sub === 'timebomb') {
+      if (sub === 'bomb') {
         showTimer('c-red', 'TIME BOMB', '4', 'Devrim');
-        showCountdown('4');
+        el('countdown').textContent = '4';
+        el('countdown').classList.add('show');
       } else if (sub === 'freeze') {
-        showOverlay('o-freeze', 'FROZEN');
-        addToast('t-info', 'FUN COMMAND', 'Admin Slynx froze Devrim for 10s.');
-      } else if (sub === 'burn') {
-        showOverlay('o-burn', 'BURNING');
-        addToast('t-info', 'FUN COMMAND', 'Admin Slynx set Devrim on fire for 20s.');
+        el('overlay').className = 's2t-overlay show o-freeze';
+        el('overlay-text').textContent = 'FROZEN';
+        addToast('t-info', 'FUN COMMAND', 'Devrim frozen for 10s.');
+      } else {
+        el('overlay').className = 's2t-overlay show o-burn';
+        el('overlay-text').textContent = 'BURNING';
+        addToast('t-danger', 'FUN COMMAND', 'Devrim set on fire for 20s.');
       }
     }
   },
   chat: {
     subs: [
       { id: 'hsay', label: 'hsay / csay Banner' },
-      { id: 'report', label: 'Rapor & Özel Mesaj' }
+      { id: 'report', label: 'Rapor & PM' }
     ],
     render(sub) {
       if (sub === 'hsay') {
-        showAnnounce('c-gold', 'ADMIN SLYNX', 'Maç 30 saniye içinde başlıyor, lütfen yerlerinize geçin!');
-      } else if (sub === 'report') {
+        showAnnounce('c-gold', 'ADMIN ANNOUNCEMENT', 'Maç 30 saniye içinde başlıyor!');
+      } else {
         addToast('t-warning', 'PLAYER REPORT', 'Devrim: A long oyuncusu duvar arkası bakıyor.');
-        addToast('t-info', 'ADMIN MESSAGE', 'Slynx: İnceliyoruz, teşekkürler.');
+        addToast('t-info', 'ADMIN MESSAGE', 'İnceliyoruz, teşekkürler.');
       }
     }
   }
 };
 
-let currentPlugin = 'admin';
-let currentSub = 'main';
-
-function clearScene() {
-  document.getElementById('menu').className = 's2t-menu';
-  document.getElementById('timer').className = 's2t-timer';
-  document.getElementById('announce').className = 's2t-announce';
-  document.getElementById('countdown').className = 's2t-countdown';
-  document.getElementById('status-chip').className = 's2t-chip';
-  document.getElementById('overlay').className = 's2t-overlay';
-  document.getElementById('toasts').innerHTML = '';
-}
-
-function showMenu(title, isGrid, footer, rows) {
-  const m = document.getElementById('menu');
-  m.className = 's2t-menu show' + (isGrid ? ' grid' : '');
-  document.getElementById('menu-title').textContent = title;
-  document.getElementById('menu-footer').textContent = footer;
-  const container = document.getElementById('menu-rows');
-  container.innerHTML = '';
-  rows.forEach((r, i) => {
-    const btn = document.createElement('button');
-    btn.className = 's2t-menu-row' + (r[2] ? ' disabled' : '');
-    btn.innerHTML = `<span class="s2t-menu-key">${i + 1}</span><span class="s2t-menu-text">${r[0]}</span><span class="s2t-menu-sub">${r[1] || ''}</span>`;
-    container.appendChild(btn);
-  });
-}
-
-function showTimer(colorClass, tag, num, sub) {
-  const t = document.getElementById('timer');
-  t.className = 's2t-timer show ' + colorClass;
-  document.getElementById('timer-tag').textContent = tag;
-  document.getElementById('timer-num').textContent = num;
-  document.getElementById('timer-sub').textContent = sub;
-}
-
-function showAnnounce(colorClass, title, sub) {
-  const a = document.getElementById('announce');
-  a.className = 's2t-announce show ' + colorClass;
-  document.getElementById('announce-title').textContent = title;
-  document.getElementById('announce-sub').textContent = sub;
-}
-
-function showCountdown(num) {
-  const c = document.getElementById('countdown');
-  c.className = 's2t-countdown show';
-  c.textContent = num;
-}
-
-function showChip(colorClass, lbl, val) {
-  const c = document.getElementById('status-chip');
-  c.className = 's2t-chip show ' + colorClass;
-  document.getElementById('status-lbl').textContent = lbl;
-  document.getElementById('status-val').textContent = val;
-}
-
-function showOverlay(cls, text) {
-  const o = document.getElementById('overlay');
-  o.className = 's2t-overlay show ' + cls;
-  document.getElementById('overlay-text').textContent = text;
-}
-
-function addToast(styleClass, title, text) {
-  const t = document.createElement('div');
-  t.className = 's2t-toast ' + styleClass;
-  t.innerHTML = `<div class="s2t-toast-edge"></div><div class="s2t-toast-body"><div class="s2t-toast-title">${title}</div><div class="s2t-toast-text">${text}</div></div>`;
-  document.getElementById('toasts').appendChild(t);
-}
-
-function setPlugin(id) {
-  currentPlugin = id;
-  document.querySelectorAll('.tab-btn').forEach((b, i) => {
-    const keys = Object.keys(SCENES);
-    b.classList.toggle('active', keys[i] === id);
-  });
-  const subs = SCENES[id].subs;
-  currentSub = subs[0].id;
-  renderSubControls();
-  renderCurrent();
-}
-
-function setSub(subId) {
-  currentSub = subId;
-  renderSubControls();
-  renderCurrent();
-}
-
-function renderSubControls() {
-  const wrap = document.getElementById('sub-controls');
+function renderSubs() {
+  const wrap = el('subs');
   wrap.innerHTML = '';
-  SCENES[currentPlugin].subs.forEach(s => {
-    const btn = document.createElement('button');
-    btn.className = 'sub-btn' + (s.id === currentSub ? ' active' : '');
-    btn.textContent = s.label;
-    btn.onclick = () => setSub(s.id);
-    wrap.appendChild(btn);
+  SCENES[currentScene].subs.forEach(s => {
+    const b = document.createElement('button');
+    b.className = 'pill' + (s.id === currentSub ? ' active' : '');
+    b.textContent = s.label;
+    b.onclick = () => { currentSub = s.id; renderSubs(); render(); };
+    wrap.appendChild(b);
   });
 }
 
-function renderCurrent() {
-  clearScene();
-  SCENES[currentPlugin].render(currentSub);
+function render() {
+  clearAll();
+  el('stage').classList.toggle('legacy-layout', legacy);
+  const lt = el('layout-toggle');
+  lt.textContent = legacy ? 'Düzen: Önceki (Çakışmalı)' : 'Düzen: Güncel (Çakışmasız)';
+  lt.className = 'pill ' + (legacy ? 'warn' : 'ok');
+  SCENES[currentScene].render(currentSub);
 }
 
-setPlugin('admin');
+document.querySelectorAll('.tab').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+    btn.classList.add('active');
+    currentScene = btn.dataset.scene;
+    currentSub = SCENES[currentScene].subs[0].id;
+    renderSubs();
+    render();
+  };
+});
+
+el('layout-toggle').onclick = () => { legacy = !legacy; render(); };
+
+renderSubs();
+render();
 </script>
 </body>
 </html>

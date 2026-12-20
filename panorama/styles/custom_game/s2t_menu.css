@@ -3,7 +3,7 @@
 
   Panorama CSS rules: no display/flex/grid (flow-children only), colours as
   #rrggbb / #rrggbbaa, visibility: collapse for hidden, colour first in
-  box-shadow.
+  box-shadow, no outline / backdrop-filter.
 
   Core-toggled classes preserved:
     show (menu_dim, menu_root, rows, nav buttons, footer)
@@ -25,7 +25,7 @@
     background-color: #00000059;
     visibility: collapse;
     opacity: 0;
-    transition: opacity 0.12s ease-out 0s;
+    transition: opacity 0.14s ease-out 0s;
 }
 
 .s2t-menu-dim.show {
@@ -33,7 +33,7 @@
     opacity: 1;
 }
 
-/* ---- window: CS2 tactical translucent slate panel -------------------------- */
+/* ---- window: sleek modern tactical slate panel ----------------------------- */
 
 .s2t-menu {
     visibility: collapse;
@@ -41,16 +41,16 @@
     horizontal-align: left;
     vertical-align: center;
     margin-left: 36px;
-    width: 440px;
+    width: 448px;
     padding: 0px;
-    background-color: gradient( linear, 0% 0%, 100% 0%, from( #0c1015eb ), to( #131920dc ) );
-    border: 1px solid #ffffff1c;
+    background-color: gradient( linear, 0% 0%, 100% 100%, from( #10151ceb ), to( #0a0e13f2 ) );
+    border: 1px solid #ffffff14;
     border-top: 2px solid #de9b35;
-    border-radius: 2px;
-    box-shadow: #00000099 0px 8px 24px 0px;
+    border-radius: 10px;
+    box-shadow: #000000a6 0px 14px 36px 0px;
     opacity: 0;
-    transform: translateX(-10px);
-    transition: opacity 0.12s ease-out 0s, transform 0.12s ease-out 0s;
+    transform: translateX(-8px);
+    transition: opacity 0.14s ease-out 0s, transform 0.14s ease-out 0s;
 }
 
 .s2t-menu.show {
@@ -84,42 +84,41 @@
 .s2t-menu-header {
     flow-children: down;
     width: 100%;
-    padding: 12px 16px 10px 16px;
-    background-color: #00000044;
-    border-bottom: 1px solid #ffffff18;
+    padding: 15px 18px 12px 18px;
+    border-bottom: 1px solid #ffffff10;
 }
 
 .s2t-menu-title {
     font-family: Stratum2;
     font-weight: bold;
-    font-size: 20px;
-    letter-spacing: 1.8px;
+    font-size: 19px;
+    letter-spacing: 1.6px;
     text-transform: uppercase;
-    color: #f0f3f5;
+    color: #f4f7fa;
     text-shadow: 0px 1px 2px 1.0 #000000cc;
     text-overflow: shrink;
     width: 100%;
 }
 
-/* ---- rows ------------------------------------------------------------------ */
+/* ---- rows: rounded borderless tactile buttons ------------------------------ */
 
 .s2t-menu-rows {
     flow-children: down;
     width: 100%;
-    padding: 8px 10px 4px 10px;
+    padding: 10px 12px;
 }
 
 .s2t-menu-row {
     flow-children: right;
     width: 100%;
-    height: 38px;
-    margin-bottom: 3px;
-    padding: 0px 10px;
-    background-color: #ffffff08;
-    border-left: 2px solid #ffffff20;
-    border-radius: 1px;
+    height: 44px;
+    margin-bottom: 6px;
+    padding: 0px 13px 0px 11px;
+    background-color: #ffffff0a;
+    border: 0px solid #00000000;
+    border-radius: 7px;
     visibility: collapse;
-    transition: background-color 0.06s ease-out 0s, border-left 0.06s ease-out 0s;
+    transition: background-color 0.1s ease-out 0s, transform 0.1s ease-out 0s;
 }
 
 .s2t-menu-row.show {
@@ -127,24 +126,23 @@
 }
 
 .s2t-menu-row:hover {
-    background-color: #ffffff1a;
-    border-left: 2px solid #de9b35;
+    background-color: #ffffff19;
+    transform: translateX(2px);
 }
 
 .s2t-menu-row:active {
-    background-color: #de9b3528;
-    border-left: 2px solid #f0c060;
+    background-color: #de9b352a;
+    transform: translateX(1px);
 }
 
 .s2t-menu-row.disabled {
-    opacity: 0.38;
+    opacity: 0.36;
     background-color: #00000024;
-    border-left: 2px solid #ffffff0e;
 }
 
 .s2t-menu-row.disabled:hover {
     background-color: #00000024;
-    border-left: 2px solid #ffffff0e;
+    transform: translateX(0px);
 }
 
 .s2t-menu-key {
@@ -154,25 +152,23 @@
     text-align: center;
     font-family: Stratum2;
     font-weight: bold;
-    font-size: 14px;
-    color: #d5dce2;
-    background-color: #ffffff12;
-    border: 1px solid #ffffff2c;
-    border-radius: 1px;
-    margin-right: 12px;
-    transition: background-color 0.06s ease-out 0s, color 0.06s ease-out 0s;
+    font-size: 13px;
+    color: #8f9aa8;
+    background-color: #00000052;
+    border: 0px solid #00000000;
+    border-radius: 6px;
+    margin-right: 13px;
+    transition: background-color 0.1s ease-out 0s, color 0.1s ease-out 0s;
 }
 
 .s2t-menu-row:hover .s2t-menu-key {
     background-color: #de9b35;
-    border: 1px solid #de9b35;
     color: #0b0e12;
 }
 
 .s2t-menu-row.disabled:hover .s2t-menu-key {
-    background-color: #ffffff12;
-    border: 1px solid #ffffff2c;
-    color: #d5dce2;
+    background-color: #00000052;
+    color: #8f9aa8;
 }
 
 .s2t-menu-text {
@@ -180,21 +176,28 @@
     vertical-align: center;
     font-family: Stratum2;
     font-weight: semi-bold;
-    font-size: 18px;
-    color: #eef2f5;
-    text-shadow: 0px 1px 2px 1.0 #000000aa;
+    font-size: 17px;
+    color: #eaf0f5;
+    text-shadow: 0px 1px 2px 1.0 #00000099;
     text-overflow: shrink;
+}
+
+.s2t-menu-row:hover .s2t-menu-text {
+    color: #ffffff;
 }
 
 .s2t-menu-sub {
     vertical-align: center;
-    margin-left: 10px;
+    margin-left: 8px;
+    padding: 3px 9px;
+    background-color: #de9b3522;
+    border-radius: 5px;
     font-family: Stratum2;
     font-weight: bold;
-    font-size: 13px;
-    letter-spacing: 0.8px;
+    font-size: 12px;
+    letter-spacing: 0.7px;
     text-transform: uppercase;
-    color: #de9b35;
+    color: #ebb055;
     visibility: collapse;
 }
 
@@ -202,47 +205,43 @@
     visibility: visible;
 }
 
-/* ---- grid (HudMenu::Grid): CS2 Buy-Menu style tactical tiles --------------- */
+/* ---- grid (HudMenu::Grid): sleek rounded card tiles ------------------------ */
 
 .s2t-menu.grid {
-    width: 580px;
+    width: 588px;
 }
 
 .s2t-menu.grid .s2t-menu-rows {
     flow-children: right-wrap;
-    padding: 10px 6px 4px 10px;
+    padding: 10px 4px 4px 12px;
 }
 
 .s2t-menu.grid .s2t-menu-row {
     flow-children: down;
-    width: 180px;
-    height: 92px;
-    margin-right: 6px;
-    margin-bottom: 6px;
-    padding: 8px 10px;
-    background-color: #ffffff09;
-    border: 1px solid #ffffff14;
-    border-left: 1px solid #ffffff14;
-    border-top: 2px solid #ffffff24;
-    border-radius: 1px;
-    transition: background-color 0.06s ease-out 0s, border-top 0.06s ease-out 0s;
+    width: 182px;
+    height: 88px;
+    margin-right: 8px;
+    margin-bottom: 8px;
+    padding: 12px 13px;
+    background-color: #ffffff0b;
+    border: 0px solid #00000000;
+    border-radius: 8px;
+    transition: background-color 0.1s ease-out 0s, transform 0.1s ease-out 0s;
 }
 
 .s2t-menu.grid .s2t-menu-row:hover {
-    background-color: #ffffff18;
-    border-left: 1px solid #ffffff24;
-    border-top: 2px solid #de9b35;
+    background-color: #de9b3524;
+    transform: translateY(-2px);
 }
 
 .s2t-menu.grid .s2t-menu-row.disabled:hover {
     background-color: #00000024;
-    border-left: 1px solid #ffffff14;
-    border-top: 2px solid #ffffff24;
+    transform: translateY(0px);
 }
 
 .s2t-menu.grid .s2t-menu-key {
-    width: 20px;
-    height: 20px;
+    width: 21px;
+    height: 21px;
     font-size: 12px;
     vertical-align: top;
     margin-right: 0px;
@@ -257,34 +256,34 @@
 }
 
 .s2t-menu.grid .s2t-menu-sub {
-    width: 100%;
     vertical-align: top;
     margin-left: 0px;
-    margin-top: 2px;
-    font-size: 12px;
+    margin-top: 4px;
+    font-size: 11px;
     text-overflow: shrink;
 }
 
-/* ---- navigation bar -------------------------------------------------------- */
+/* ---- navigation bar: borderless & shadowless clean pills ------------------- */
 
 .s2t-menu-nav {
     flow-children: right;
     width: 100%;
-    padding: 8px 10px 10px 10px;
-    background-color: #00000038;
-    border-top: 1px solid #ffffff14;
+    padding: 10px 12px 12px 12px;
+    background-color: #0000003d;
+    border-top: 1px solid #ffffff0d;
 }
 
 .s2t-menu-nav-btn {
     flow-children: right;
-    height: 30px;
-    padding: 0px 10px;
-    margin-right: 6px;
-    background-color: #ffffff0a;
-    border: 1px solid #ffffff18;
-    border-radius: 1px;
+    height: 32px;
+    padding: 0px 12px 0px 8px;
+    margin-right: 7px;
+    background-color: #ffffff0e;
+    border: 0px solid #00000000;
+    border-radius: 6px;
+    box-shadow: #00000000 0px 0px 0px 0px;
     visibility: collapse;
-    transition: background-color 0.06s ease-out 0s;
+    transition: background-color 0.1s ease-out 0s;
 }
 
 .s2t-menu-nav-btn.show {
@@ -292,41 +291,40 @@
 }
 
 .s2t-menu-nav-btn:hover {
-    background-color: #ffffff1c;
-    border: 1px solid #ffffff30;
+    background-color: #ffffff1f;
 }
 
 .s2t-menu-nav-btn:active {
-    background-color: #ffffff2a;
+    background-color: #ffffff2e;
 }
 
 .s2t-menu-close {
     horizontal-align: right;
     margin-right: 0px;
-    border: 1px solid #dc4c4640;
+    background-color: #dc4c4624;
+    border: 0px solid #00000000;
 }
 
 .s2t-menu-close:hover {
-    background-color: #dc4c4628;
-    border: 1px solid #dc4c4688;
+    background-color: #dc4c4648;
 }
 
 .s2t-menu-nav-key {
-    width: 18px;
-    height: 18px;
+    width: 19px;
+    height: 19px;
     vertical-align: center;
     text-align: center;
     font-family: Stratum2;
     font-weight: bold;
-    font-size: 12px;
-    color: #0b0e12;
-    background-color: #9aa5b1;
-    border-radius: 1px;
+    font-size: 11px;
+    color: #e6ecf2;
+    background-color: #ffffff1f;
+    border-radius: 4px;
     margin-right: 7px;
 }
 
 .s2t-menu-close .s2t-menu-nav-key {
-    background-color: #dc4c46;
+    background-color: #dc4c46d9;
     color: #ffffff;
 }
 
@@ -334,24 +332,32 @@
     vertical-align: center;
     font-family: Stratum2;
     font-weight: semi-bold;
-    font-size: 14px;
+    font-size: 13px;
     letter-spacing: 0.6px;
     text-transform: uppercase;
-    color: #d5dce2;
+    color: #c8d2dc;
+}
+
+.s2t-menu-close .s2t-menu-nav-text {
+    color: #f4b6b3;
+}
+
+.s2t-menu-nav-btn:hover .s2t-menu-nav-text {
+    color: #ffffff;
 }
 
 /* ---- footer ---------------------------------------------------------------- */
 
 .s2t-menu-footer {
     width: 100%;
-    padding: 0px 12px 8px 12px;
-    background-color: #00000038;
+    padding: 0px 14px 9px 14px;
+    background-color: #0000003d;
     text-align: right;
     font-family: Stratum2;
-    font-size: 12px;
+    font-size: 11px;
     letter-spacing: 1px;
     text-transform: uppercase;
-    color: #7d8894;
+    color: #6e7b8a;
     visibility: collapse;
 }
 

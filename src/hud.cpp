@@ -1478,6 +1478,7 @@ namespace hud
         }
 
         const char* OnOff(bool b) { return b ? "ON" : "OFF"; }
+        const char* OnOffMark(bool b) { return b ? "\xe2\x9c\x93" : "\xe2\x9c\x95"; }
     }
 
     const char* HudManager::CategoryName(HudCategory cat)
@@ -1855,7 +1856,7 @@ namespace hud
 
         auto addToggle = [&](const char* label, bool* field, HudCategory cat)
         {
-            const std::string text = std::string(label) + "\n" + OnOff(*field);
+            const std::string text = std::string(label) + "\n" + OnOffMark(*field);
             menu->AddMenuOption(text, [this, idx, field, cat](CCSPlayerController* p, ChatMenuOption& opt)
             {
                 *field = !*field;
@@ -1865,7 +1866,7 @@ namespace hud
                 const size_t nl = updated.find('\n');
                 if (nl != std::string::npos)
                     updated = updated.substr(0, nl);
-                opt.Text = updated + "\n" + OnOff(*field);
+                opt.Text = updated + "\n" + OnOffMark(*field);
                 (void)p;
             });
         };

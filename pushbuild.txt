@@ -16,3 +16,4 @@ Rebuilt against the current Source2Mod SDK: the player-lookup factories (FromSlo
 Update Panorama-native HUD/menu stylesheets, add optional native registration in customhudmanager.inc, and rebuild for Linux/Windows.
 Wait for the first GameFrame on a map before spawning custom_hud_layout so early OnLevelInit queries do not latch layout.failed.
 Fix HUD menu availability, layout pre-spawn and automatic retry, menu replacement/cleanup races, input keymask/click handling, and SourcePawn native safety.
+Redesign s2t_menu.css buttons (rounded borderless rows, keycap pills, shadowless nav buttons) and switch !hud toggle indicators to check/cross marks.
