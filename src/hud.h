@@ -37,6 +37,7 @@
 #include <ehandle.h>
 #include <playerslot.h>
 
+#include <cstdint>
 #include <functional>
 #include <string>
 
@@ -45,6 +46,70 @@ class CCSPlayerController;
 
 namespace hud
 {
+    enum class HudCategory : int
+    {
+        All = 0,
+        Menus,
+        Widgets,
+        Toasts,
+        Announce,
+        Timers,
+        Overlays,
+        Chips,
+        Feed,
+        Stats,
+        Tracker,
+        Card,
+        Reveal,
+        Hit,
+        Text,
+        ServerStats,
+        ServerCard,
+        ActivityFeed,
+
+        Count
+    };
+
+    struct HudConfig
+    {
+        bool enabled = true;
+        bool menusEnabled = true;
+        bool widgetsEnabled = true;
+        bool toasts = true;
+        bool announce = true;
+        bool timers = true;
+        bool overlays = true;
+        bool chips = true;
+        bool feed = true;
+        bool stats = true;
+        bool tracker = true;
+        bool card = true;
+        bool reveal = true;
+        bool hit = true;
+        bool text = true;
+        bool builtInServerStats = false;
+        bool builtInServerCard = false;
+        bool builtInActivityFeed = true;
+        float updateInterval = 1.0f;
+    };
+
+    struct HudPrefs
+    {
+        bool widgets = true;
+        bool menus = true;
+        bool toasts = true;
+        bool timers = true;
+        bool chips = true;
+        bool stats = true;
+        bool tracker = true;
+        bool announce = true;
+        bool feed = true;
+        bool showServerStats = false;
+        bool showServerCard = false;
+        bool showActivityFeed = true;
+        bool initialized = false;
+    };
+
     /// One custom_hud_layout the plugin owns: created once a map is active,
     /// gone with the map, and retried with backoff after transient failures.
     struct OwnedLayout
@@ -137,6 +202,9 @@ namespace hud
         /// Once a frame: whatever has a time is hidden when it is up.
         void Tick();
 
+        /// Client entered the server: initialize prefs and optional activity feed entry.
+        void OnClientPutInServer(CPlayerSlot slot, const char* pszName);
+
         /// The slot's state is reset so the next occupant does not inherit it.
         void OnClientDisconnect(CPlayerSlot slot);
 
@@ -145,6 +213,20 @@ namespace hud
 
         /// Level shutdown: the entities are gone, forget them and every state.
         void Clear();
+
+        // Configuration, toggles, built-in widgets, and control menu
+        void ApplyConfig(const HudConfig& cfg);
+        const HudConfig& Config() const { return m_cfg; }
+        bool SetGlobalCategory(HudCategory cat, bool bEnabled);
+        bool GetGlobalCategory(HudCategory cat) const;
+        static bool ParseCategory(const char* pszName, HudCategory& out);
+        static const char* CategoryName(HudCategory cat);
+
+        bool IsCategoryEnabledFor(CPlayerSlot slot, HudCategory cat) const;
+        bool TogglePlayerBuiltIn(CPlayerSlot slot, HudCategory cat, bool& outNow);
+        void OpenControlMenu(ISource2ModPlugin* pOwner, CPlayerSlot slot);
+        void DumpDiagnostics(char* pszBuf, size_t uMaxlen) const;
+        void LogActivityEvent(HudToastStyle eStyle, const char* pszText);
 
     private:
         /// Something shown for a while: the text of a slot, a toast, the
@@ -263,13 +345,22 @@ namespace hud
         void DrawCard(CCSCustomHudLayout* pLayout, CCSPlayerController* pPlayer, const char* pszPanel,
                       const char* pszTitleLabel, const char* pszTextLabel, Card& card, bool bShow);
 
+        void EnsurePrefs(int iSlot);
+        void UpdateBuiltInWidgets(float flNow);
+        void ApplyCategoryVisibility(CPlayerSlot slot, HudCategory cat, bool bVisible);
+
         OwnedLayout m_text;
         OwnedLayout m_menu;
         PlayerState m_players[kMaxPlayers];
+        HudPrefs m_prefs[kMaxPlayers];
+        HudConfig m_cfg;
         bool m_bFrameTicked = false;
         bool m_bGameFrameHooked = true;
         int m_nMapFrames = 0;
         float m_flLastOpenErrLog = -10.0f;
+        float m_flNextBuiltInUpdate = 0.0f;
+        float m_flMapStartTime = -1.0f;
+        bool m_bLoggedMapStart = false;
     };
 
     extern HudManager hudManager;

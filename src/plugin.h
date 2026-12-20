@@ -39,6 +39,7 @@
 // SOURCE2MOD_SAVEVARS() fills one global per subsystem, so every subsystem header
 // has to be in scope for its interface name.
 #include "source2mod/ISource2ModCommands.h"
+#include "source2mod/ISource2ModConfigs.h"
 #include "source2mod/ISource2ModConVars.h"
 #include "source2mod/ISource2ModCustomHud.h"
 #include "source2mod/ISource2ModEntities.h"
@@ -47,6 +48,7 @@
 #include "source2mod/ISource2ModGameSystems.h"
 #include "source2mod/ISource2ModHTTP.h"
 #include "source2mod/ISource2ModJSON.h"
+#include "source2mod/ISource2ModMaps.h"
 #include "source2mod/ISource2ModMemory.h"
 #include "source2mod/ISource2ModMenus.h"
 #include "customhudmanager/ICustomhudManager.h"
@@ -66,7 +68,8 @@ SOURCE2MOD_GLOBALVARS();
  * OnAllSource2ModPluginsLoaded().
  */
 class HudPlugin final : public ISource2ModPlugin,
-                        public ISource2ModListener
+                        public ISource2ModListener,
+                        public ISource2ModConfigListener
 {
 public:
     bool Load(ISource2ModAPI* api, char* pszError, size_t uMaxlen, bool bLate) override;
@@ -76,9 +79,22 @@ public:
     void* OnSource2ModQuery(const char* pszIface, int* pRet) override;
     void OnLevelShutdown() override;
 
+    // ISource2ModConfigListener
+    void OnDeclareConfigs(ISource2ModConfigDeclarations* pConfigs) override;
+    void OnConfigChanged(ISource2ModConfig* pConfig, ConfigChange eReason) override;
+
     // ISource2ModHooks
     HookReturn<void> OnGameFrame(GameFrameContext& ctx, bool bPost);
+    HookReturn<void> OnClientPutInServer(ClientPutInServerContext& ctx, bool bPost);
     HookReturn<void> OnClientDisconnect(ClientDisconnectContext& ctx, bool bPost);
+
+    // Commands
+    void Cmd_Hud(const Source2ModCommandContext& ctx, const Source2ModCommandArgs& args, bool bPost);
+    void Cmd_HudStats(const Source2ModCommandContext& ctx, const Source2ModCommandArgs& args, bool bPost);
+    void Cmd_HudCard(const Source2ModCommandContext& ctx, const Source2ModCommandArgs& args, bool bPost);
+    void Cmd_HudFeed(const Source2ModCommandContext& ctx, const Source2ModCommandArgs& args, bool bPost);
+    void Cmd_HudStatus(const Source2ModCommandContext& ctx, const Source2ModCommandArgs& args, bool bPost);
+    void Cmd_HudToggle(const Source2ModCommandContext& ctx, const Source2ModCommandArgs& args, bool bPost);
 
     const char* GetAuthor() override;
     const char* GetName() override;
@@ -87,6 +103,7 @@ public:
 
 private:
     Source2ModHookId m_hGameFrame = 0;
+    Source2ModHookId m_hClientPutInServer = 0;
     Source2ModHookId m_hClientDisconnect = 0;
 };
 

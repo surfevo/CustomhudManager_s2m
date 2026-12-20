@@ -77,6 +77,8 @@ methodmap CustomHud
 	public static native bool IsAvailable();
 	/** @return Bytes written */
 	public static native int LayoutName(char[] buffer, int maxlen);
+	public static native bool IsMenuEnabled(CPlayerSlot slot);
+	public static native bool IsCategoryEnabled(CPlayerSlot slot, const char[] category);
 
 	public static native void ShowText(CPlayerSlot slot, HudSlot hudSlot, const char[] text, float seconds, HudColor color = HudColor_White, HudSize size = HudSize_Normal, int offsetX = 0, int offsetY = 0);
 	public static native void HideText(CPlayerSlot slot, HudSlot hudSlot);
@@ -127,7 +129,17 @@ methodmap CustomHudMenu < Handle
 	public native CustomHudMenu(const char[] title);
 	/** @return The option's index */
 	public native int AddOption(const char[] text, CustomHudMenuHandler handler, any data = 0, bool disabled = false);
+	/** @return The text row's index (non-selectable) */
+	public native int AddText(const char[] text);
+	public native void SetNavText(const char[] prevText, const char[] nextText, const char[] closeText);
 	public native void Open(CPlayerSlot slot);
+	public native void Close(CPlayerSlot slot);
+
+	property int Timeout
+	{
+		public native get();
+		public native set(int seconds);
+	}
 
 	property HudMenuPosition Position
 	{
@@ -172,6 +184,8 @@ public void __pl_CustomHud_SetNTVOptional()
 {
 	MarkNativeAsOptional("CustomHud.IsAvailable");
 	MarkNativeAsOptional("CustomHud.LayoutName");
+	MarkNativeAsOptional("CustomHud.IsMenuEnabled");
+	MarkNativeAsOptional("CustomHud.IsCategoryEnabled");
 	MarkNativeAsOptional("CustomHud.ShowText");
 	MarkNativeAsOptional("CustomHud.HideText");
 	MarkNativeAsOptional("CustomHud.ShowPrompt");
@@ -206,7 +220,12 @@ public void __pl_CustomHud_SetNTVOptional()
 	MarkNativeAsOptional("CustomHud.ShowTracker");
 	MarkNativeAsOptional("CustomHudMenu.CustomHudMenu");
 	MarkNativeAsOptional("CustomHudMenu.AddOption");
+	MarkNativeAsOptional("CustomHudMenu.AddText");
+	MarkNativeAsOptional("CustomHudMenu.SetNavText");
 	MarkNativeAsOptional("CustomHudMenu.Open");
+	MarkNativeAsOptional("CustomHudMenu.Close");
+	MarkNativeAsOptional("CustomHudMenu.Timeout.get");
+	MarkNativeAsOptional("CustomHudMenu.Timeout.set");
 	MarkNativeAsOptional("CustomHudMenu.Position.get");
 	MarkNativeAsOptional("CustomHudMenu.Position.set");
 	MarkNativeAsOptional("CustomHudMenu.Grid.get");

@@ -37,11 +37,15 @@
 #include "plugin.h"
 
 #include <engine2/gameshareddefs.h>
+#include <source2mod/sdk/schema/classes/CBasePlayerController.h>
 #include <source2mod/sdk/schema/classes/CCSCustomHudLayout.h>
 #include <source2mod/sdk/schema/classes/CCSPlayerController.h>
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
+#include <cstring>
+#include <memory>
 
 namespace hud
 {
@@ -354,7 +358,10 @@ namespace hud
 
     void HudManager::ShowText(CPlayerSlot slot, HudSlot eHudSlot, const char* pszText, float flSeconds, HudTextStyle style)
     {
-        CCSPlayerController* player = CCSPlayerController::FromSlot(slot);
+        if (!IsCategoryEnabledFor(slot, HudCategory::Text))
+            return;
+
+        CCSPlayerController* player = CBasePlayerController::FromSlot(slot);
         if (!player)
             return;
 
@@ -382,7 +389,7 @@ namespace hud
 
     void HudManager::HideText(CPlayerSlot slot, HudSlot eHudSlot)
     {
-        CCSPlayerController* player = CCSPlayerController::FromSlot(slot);
+        CCSPlayerController* player = CBasePlayerController::FromSlot(slot);
         if (!player)
             return;
 
@@ -407,7 +414,10 @@ namespace hud
 
     void HudManager::ShowPrompt(CPlayerSlot slot, const char* pszKey, const char* pszText, float flProgress)
     {
-        CCSPlayerController* player = CCSPlayerController::FromSlot(slot);
+        if (!IsCategoryEnabledFor(slot, HudCategory::Text))
+            return;
+
+        CCSPlayerController* player = CBasePlayerController::FromSlot(slot);
         if (!player)
             return;
 
@@ -441,7 +451,7 @@ namespace hud
 
     void HudManager::HidePrompt(CPlayerSlot slot)
     {
-        CCSPlayerController* player = CCSPlayerController::FromSlot(slot);
+        CCSPlayerController* player = CBasePlayerController::FromSlot(slot);
         if (!player)
             return;
 
@@ -464,7 +474,7 @@ namespace hud
 
     void HudManager::HideAll(CPlayerSlot slot)
     {
-        CCSPlayerController* player = CCSPlayerController::FromSlot(slot);
+        CCSPlayerController* player = CBasePlayerController::FromSlot(slot);
         if (!player)
             return;
 
@@ -504,7 +514,10 @@ namespace hud
 
     void HudManager::ShowToast(CPlayerSlot slot, HudToastStyle eStyle, const char* pszTitle, const char* pszText, float flSeconds)
     {
-        CCSPlayerController* player = CCSPlayerController::FromSlot(slot);
+        if (!IsCategoryEnabledFor(slot, HudCategory::Toasts))
+            return;
+
+        CCSPlayerController* player = CBasePlayerController::FromSlot(slot);
         if (!player)
             return;
 
@@ -544,7 +557,7 @@ namespace hud
 
     void HudManager::ClearToasts(CPlayerSlot slot)
     {
-        CCSPlayerController* player = CCSPlayerController::FromSlot(slot);
+        CCSPlayerController* player = CBasePlayerController::FromSlot(slot);
         if (!player)
             return;
 
@@ -567,7 +580,10 @@ namespace hud
 
     void HudManager::ShowAnnounce(CPlayerSlot slot, const char* pszTitle, const char* pszSubtitle, float flSeconds, HudColor eColor)
     {
-        CCSPlayerController* player = CCSPlayerController::FromSlot(slot);
+        if (!IsCategoryEnabledFor(slot, HudCategory::Announce))
+            return;
+
+        CCSPlayerController* player = CBasePlayerController::FromSlot(slot);
         if (!player)
             return;
 
@@ -588,7 +604,7 @@ namespace hud
 
     void HudManager::HideAnnounce(CPlayerSlot slot)
     {
-        CCSPlayerController* player = CCSPlayerController::FromSlot(slot);
+        CCSPlayerController* player = CBasePlayerController::FromSlot(slot);
         if (!player)
             return;
 
@@ -605,7 +621,10 @@ namespace hud
 
     void HudManager::ShowCountdown(CPlayerSlot slot, const char* pszText, float flSeconds, HudColor eColor)
     {
-        CCSPlayerController* player = CCSPlayerController::FromSlot(slot);
+        if (!IsCategoryEnabledFor(slot, HudCategory::Timers))
+            return;
+
+        CCSPlayerController* player = CBasePlayerController::FromSlot(slot);
         if (!player)
             return;
 
@@ -625,7 +644,7 @@ namespace hud
 
     void HudManager::HideCountdown(CPlayerSlot slot)
     {
-        CCSPlayerController* player = CCSPlayerController::FromSlot(slot);
+        CCSPlayerController* player = CBasePlayerController::FromSlot(slot);
         if (!player)
             return;
 
@@ -642,7 +661,10 @@ namespace hud
 
     void HudManager::ShowStatus(CPlayerSlot slot, int iChip, const char* pszLabel, const char* pszValue, HudColor eColor)
     {
-        CCSPlayerController* player = CCSPlayerController::FromSlot(slot);
+        if (!IsCategoryEnabledFor(slot, HudCategory::Chips))
+            return;
+
+        CCSPlayerController* player = CBasePlayerController::FromSlot(slot);
         if (!player)
             return;
 
@@ -670,7 +692,7 @@ namespace hud
 
     void HudManager::HideStatus(CPlayerSlot slot, int iChip)
     {
-        CCSPlayerController* player = CCSPlayerController::FromSlot(slot);
+        CCSPlayerController* player = CBasePlayerController::FromSlot(slot);
         if (!player)
             return;
 
@@ -705,7 +727,10 @@ namespace hud
 
     void HudManager::ShowProgress(CPlayerSlot slot, const char* pszLabel, const char* pszValue, float flProgress, HudColor eColor)
     {
-        CCSPlayerController* player = CCSPlayerController::FromSlot(slot);
+        if (!IsCategoryEnabledFor(slot, HudCategory::Text))
+            return;
+
+        CCSPlayerController* player = CBasePlayerController::FromSlot(slot);
         if (!player)
             return;
 
@@ -724,7 +749,7 @@ namespace hud
 
     void HudManager::HideProgress(CPlayerSlot slot)
     {
-        CCSPlayerController* player = CCSPlayerController::FromSlot(slot);
+        CCSPlayerController* player = CBasePlayerController::FromSlot(slot);
         if (!player)
             return;
 
@@ -740,7 +765,10 @@ namespace hud
 
     void HudManager::ShowHit(CPlayerSlot slot, int iDamage, bool bHeadshot, bool bKill)
     {
-        CCSPlayerController* player = CCSPlayerController::FromSlot(slot);
+        if (!IsCategoryEnabledFor(slot, HudCategory::Hit))
+            return;
+
+        CCSPlayerController* player = CBasePlayerController::FromSlot(slot);
         if (!player)
             return;
 
@@ -786,7 +814,10 @@ namespace hud
 
     void HudManager::AddFeed(CPlayerSlot slot, HudToastStyle eStyle, const char* pszTime, const char* pszText, float flSeconds)
     {
-        CCSPlayerController* player = CCSPlayerController::FromSlot(slot);
+        if (!IsCategoryEnabledFor(slot, HudCategory::Feed))
+            return;
+
+        CCSPlayerController* player = CBasePlayerController::FromSlot(slot);
         if (!player)
             return;
 
@@ -828,7 +859,7 @@ namespace hud
 
     void HudManager::ClearFeed(CPlayerSlot slot)
     {
-        CCSPlayerController* player = CCSPlayerController::FromSlot(slot);
+        CCSPlayerController* player = CBasePlayerController::FromSlot(slot);
         if (!player)
             return;
 
@@ -858,7 +889,10 @@ namespace hud
 
     void HudManager::ShowOverlay(CPlayerSlot slot, HudOverlay eOverlay, const char* pszText, float flSeconds)
     {
-        CCSPlayerController* player = CCSPlayerController::FromSlot(slot);
+        if (!IsCategoryEnabledFor(slot, HudCategory::Overlays))
+            return;
+
+        CCSPlayerController* player = CBasePlayerController::FromSlot(slot);
         if (!player)
             return;
 
@@ -877,7 +911,7 @@ namespace hud
 
     void HudManager::HideOverlay(CPlayerSlot slot)
     {
-        CCSPlayerController* player = CCSPlayerController::FromSlot(slot);
+        CCSPlayerController* player = CBasePlayerController::FromSlot(slot);
         if (!player)
             return;
 
@@ -919,7 +953,7 @@ namespace hud
             return;
         }
 
-        CCSPlayerController* player = CCSPlayerController::FromSlot(slot);
+        CCSPlayerController* player = CBasePlayerController::FromSlot(slot);
         if (!player)
         {
             const float now = Now();
@@ -932,12 +966,27 @@ namespace hud
             return;
         }
 
+        if (!IsCategoryEnabledFor(slot, HudCategory::Menus))
+        {
+            const float now = Now();
+            if (now < m_flLastOpenErrLog || now - m_flLastOpenErrLog >= 4.0f)
+            {
+                m_flLastOpenErrLog = now;
+                SOURCE2MOD_LOG("[CustomHud] OpenMenu skipped for slot %d (title='%s'): HUD menus disabled by config or player preference\n",
+                               idx, pMenu->Title().c_str());
+            }
+            return;
+        }
+
         hudmenu::Open(pOwner, player, pMenu);
     }
 
     void HudManager::ShowTimer(CPlayerSlot slot, const char* pszTag, const char* pszTime, const char* pszSub, HudColor eColor)
     {
-        CCSPlayerController* player = CCSPlayerController::FromSlot(slot);
+        if (!IsCategoryEnabledFor(slot, HudCategory::Timers))
+            return;
+
+        CCSPlayerController* player = CBasePlayerController::FromSlot(slot);
         if (!player)
             return;
 
@@ -961,7 +1010,7 @@ namespace hud
 
     void HudManager::HideTimer(CPlayerSlot slot)
     {
-        CCSPlayerController* player = CCSPlayerController::FromSlot(slot);
+        CCSPlayerController* player = CBasePlayerController::FromSlot(slot);
         if (!player)
             return;
 
@@ -978,7 +1027,10 @@ namespace hud
 
     void HudManager::ShowCard(CPlayerSlot slot, const char* pszTag, const char* pszTitle, const char* pszSub, HudColor eColor)
     {
-        CCSPlayerController* player = CCSPlayerController::FromSlot(slot);
+        if (!IsCategoryEnabledFor(slot, HudCategory::Card))
+            return;
+
+        CCSPlayerController* player = CBasePlayerController::FromSlot(slot);
         if (!player)
             return;
 
@@ -1022,7 +1074,7 @@ namespace hud
 
     void HudManager::HideCard(CPlayerSlot slot)
     {
-        CCSPlayerController* player = CCSPlayerController::FromSlot(slot);
+        CCSPlayerController* player = CBasePlayerController::FromSlot(slot);
         if (!player)
             return;
 
@@ -1065,7 +1117,10 @@ namespace hud
 
     void HudManager::ShowReveal(CPlayerSlot slot, const HudReveal& reveal)
     {
-        CCSPlayerController* player = CCSPlayerController::FromSlot(slot);
+        if (!IsCategoryEnabledFor(slot, HudCategory::Reveal))
+            return;
+
+        CCSPlayerController* player = CBasePlayerController::FromSlot(slot);
         if (!player)
             return;
 
@@ -1094,7 +1149,7 @@ namespace hud
 
     void HudManager::HideReveal(CPlayerSlot slot)
     {
-        CCSPlayerController* player = CCSPlayerController::FromSlot(slot);
+        CCSPlayerController* player = CBasePlayerController::FromSlot(slot);
         if (!player)
             return;
 
@@ -1111,7 +1166,10 @@ namespace hud
 
     void HudManager::ShowStats(CPlayerSlot slot, const HudStats& stats)
     {
-        CCSPlayerController* player = CCSPlayerController::FromSlot(slot);
+        if (!IsCategoryEnabledFor(slot, HudCategory::Stats))
+            return;
+
+        CCSPlayerController* player = CBasePlayerController::FromSlot(slot);
         if (!player)
             return;
 
@@ -1121,6 +1179,8 @@ namespace hud
             return;
 
         StatsState& s = state->stats;
+        if (!s.shown)
+            s = StatsState{};
         int t = 0;
         const auto text = [&](const char* pszId, const char* pszValue)
         {
@@ -1174,7 +1234,7 @@ namespace hud
 
     void HudManager::HideStats(CPlayerSlot slot)
     {
-        CCSPlayerController* player = CCSPlayerController::FromSlot(slot);
+        CCSPlayerController* player = CBasePlayerController::FromSlot(slot);
         if (!player)
             return;
 
@@ -1201,7 +1261,10 @@ namespace hud
 
     void HudManager::ShowTracker(CPlayerSlot slot, const HudTracker& tracker)
     {
-        CCSPlayerController* player = CCSPlayerController::FromSlot(slot);
+        if (!IsCategoryEnabledFor(slot, HudCategory::Tracker))
+            return;
+
+        CCSPlayerController* player = CBasePlayerController::FromSlot(slot);
         if (!player)
             return;
 
@@ -1211,6 +1274,8 @@ namespace hud
             return;
 
         TrackerState& s = state->tracker;
+        if (!s.shown)
+            s = TrackerState{};
         int t = 0;
         const auto text = [&](const char* pszId, const char* pszValue)
         {
@@ -1264,7 +1329,7 @@ namespace hud
 
     void HudManager::HideTracker(CPlayerSlot slot)
     {
-        CCSPlayerController* player = CCSPlayerController::FromSlot(slot);
+        CCSPlayerController* player = CBasePlayerController::FromSlot(slot);
         if (!player)
             return;
 
@@ -1298,6 +1363,21 @@ namespace hud
                     Ensure(m_text);
                 if (!m_menu.handle.Get())
                     Ensure(m_menu);
+                if (!m_bLoggedMapStart)
+                {
+                    m_bLoggedMapStart = true;
+                    m_flMapStartTime = Now();
+                    if (m_cfg.builtInActivityFeed && g_pSource2ModMaps)
+                    {
+                        const char* mapName = g_pSource2ModMaps->GetCurrentMap();
+                        if (mapName && *mapName)
+                        {
+                            char msg[128];
+                            g_pSource2ModAPI->Format(msg, sizeof(msg), "Map loaded: %s", mapName);
+                            LogActivityEvent(HudToastStyle::Info, msg);
+                        }
+                    }
+                }
             }
         }
 
@@ -1305,6 +1385,11 @@ namespace hud
             return;
 
         const float now = Now();
+        if (now >= m_flNextBuiltInUpdate)
+        {
+            m_flNextBuiltInUpdate = now + m_cfg.updateInterval;
+            UpdateBuiltInWidgets(now);
+        }
 
         for (int slot = 0; slot < kMaxPlayers; ++slot)
         {
@@ -1315,7 +1400,7 @@ namespace hud
             const auto controller = [&]() -> CCSPlayerController*
             {
                 if (!player)
-                    player = CCSPlayerController::FromSlot(slot);
+                    player = CBasePlayerController::FromSlot(slot);
                 return player;
             };
 
@@ -1378,21 +1463,494 @@ namespace hud
         }
     }
 
+        // ---- Config, toggles, diagnostics, built-in widgets & !hud menu ---------
+
+    namespace
+    {
+        std::unique_ptr<HudMenu> s_controlMenus[HudManager::kMaxPlayers];
+
+        void ToLower(const char* pszSrc, char* pszDst, size_t uMax)
+        {
+            size_t i = 0;
+            for (; pszSrc && pszSrc[i] && i + 1 < uMax; ++i)
+                pszDst[i] = static_cast<char>(std::tolower(static_cast<unsigned char>(pszSrc[i])));
+            pszDst[i] = '\0';
+        }
+
+        const char* OnOff(bool b) { return b ? "ON" : "OFF"; }
+    }
+
+    const char* HudManager::CategoryName(HudCategory cat)
+    {
+        switch (cat)
+        {
+        case HudCategory::All: return "all";
+        case HudCategory::Menus: return "menus";
+        case HudCategory::Widgets: return "widgets";
+        case HudCategory::Toasts: return "toasts";
+        case HudCategory::Announce: return "announce";
+        case HudCategory::Timers: return "timers";
+        case HudCategory::Overlays: return "overlays";
+        case HudCategory::Chips: return "chips";
+        case HudCategory::Feed: return "feed";
+        case HudCategory::Stats: return "stats";
+        case HudCategory::Tracker: return "tracker";
+        case HudCategory::Card: return "card";
+        case HudCategory::Reveal: return "reveal";
+        case HudCategory::Hit: return "hit";
+        case HudCategory::Text: return "text";
+        case HudCategory::ServerStats: return "serverstats";
+        case HudCategory::ServerCard: return "servercard";
+        case HudCategory::ActivityFeed: return "activityfeed";
+        default: return "unknown";
+        }
+    }
+
+    bool HudManager::ParseCategory(const char* pszName, HudCategory& out)
+    {
+        if (!pszName || !*pszName)
+            return false;
+        char lower[32];
+        ToLower(pszName, lower, sizeof(lower));
+        for (int i = 0; i < static_cast<int>(HudCategory::Count); ++i)
+        {
+            const HudCategory c = static_cast<HudCategory>(i);
+            if (!std::strcmp(lower, CategoryName(c)))
+            {
+                out = c;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    bool HudManager::GetGlobalCategory(HudCategory cat) const
+    {
+        switch (cat)
+        {
+        case HudCategory::All: return m_cfg.enabled;
+        case HudCategory::Menus: return m_cfg.menusEnabled;
+        case HudCategory::Widgets: return m_cfg.widgetsEnabled;
+        case HudCategory::Toasts: return m_cfg.toasts;
+        case HudCategory::Announce: return m_cfg.announce;
+        case HudCategory::Timers: return m_cfg.timers;
+        case HudCategory::Overlays: return m_cfg.overlays;
+        case HudCategory::Chips: return m_cfg.chips;
+        case HudCategory::Feed: return m_cfg.feed;
+        case HudCategory::Stats: return m_cfg.stats;
+        case HudCategory::Tracker: return m_cfg.tracker;
+        case HudCategory::Card: return m_cfg.card;
+        case HudCategory::Reveal: return m_cfg.reveal;
+        case HudCategory::Hit: return m_cfg.hit;
+        case HudCategory::Text: return m_cfg.text;
+        case HudCategory::ServerStats: return m_cfg.builtInServerStats;
+        case HudCategory::ServerCard: return m_cfg.builtInServerCard;
+        case HudCategory::ActivityFeed: return m_cfg.builtInActivityFeed;
+        default: return false;
+        }
+    }
+
+    void HudManager::ApplyCategoryVisibility(CPlayerSlot slot, HudCategory cat, bool bVisible)
+    {
+        if (bVisible)
+            return;
+
+        switch (cat)
+        {
+        case HudCategory::All:
+        case HudCategory::Widgets:
+            HideAll(slot);
+            break;
+        case HudCategory::Toasts: ClearToasts(slot); break;
+        case HudCategory::Announce: HideAnnounce(slot); break;
+        case HudCategory::Timers:
+            HideTimer(slot);
+            HideCountdown(slot);
+            break;
+        case HudCategory::Overlays: HideOverlay(slot); break;
+        case HudCategory::Chips: HideStatus(slot, -1); break;
+        case HudCategory::Feed:
+        case HudCategory::ActivityFeed:
+            ClearFeed(slot);
+            break;
+        case HudCategory::Stats:
+        case HudCategory::ServerStats:
+            HideStats(slot);
+            break;
+        case HudCategory::Tracker: HideTracker(slot); break;
+        case HudCategory::Card:
+        case HudCategory::ServerCard:
+            HideCard(slot);
+            break;
+        case HudCategory::Reveal: HideReveal(slot); break;
+        case HudCategory::Text:
+            for (int i = 0; i < static_cast<int>(HudSlot::Count); ++i)
+                HideText(slot, static_cast<HudSlot>(i));
+            HidePrompt(slot);
+            HideProgress(slot);
+            break;
+        default:
+            break;
+        }
+    }
+
+    bool HudManager::SetGlobalCategory(HudCategory cat, bool bEnabled)
+    {
+        switch (cat)
+        {
+        case HudCategory::All: m_cfg.enabled = bEnabled; break;
+        case HudCategory::Menus: m_cfg.menusEnabled = bEnabled; break;
+        case HudCategory::Widgets: m_cfg.widgetsEnabled = bEnabled; break;
+        case HudCategory::Toasts: m_cfg.toasts = bEnabled; break;
+        case HudCategory::Announce: m_cfg.announce = bEnabled; break;
+        case HudCategory::Timers: m_cfg.timers = bEnabled; break;
+        case HudCategory::Overlays: m_cfg.overlays = bEnabled; break;
+        case HudCategory::Chips: m_cfg.chips = bEnabled; break;
+        case HudCategory::Feed: m_cfg.feed = bEnabled; break;
+        case HudCategory::Stats: m_cfg.stats = bEnabled; break;
+        case HudCategory::Tracker: m_cfg.tracker = bEnabled; break;
+        case HudCategory::Card: m_cfg.card = bEnabled; break;
+        case HudCategory::Reveal: m_cfg.reveal = bEnabled; break;
+        case HudCategory::Hit: m_cfg.hit = bEnabled; break;
+        case HudCategory::Text: m_cfg.text = bEnabled; break;
+        case HudCategory::ServerStats: m_cfg.builtInServerStats = bEnabled; break;
+        case HudCategory::ServerCard: m_cfg.builtInServerCard = bEnabled; break;
+        case HudCategory::ActivityFeed: m_cfg.builtInActivityFeed = bEnabled; break;
+        default: return false;
+        }
+
+        if (!bEnabled)
+        {
+            if (cat == HudCategory::Menus || cat == HudCategory::All)
+                hudmenu::CloseAll();
+            for (int i = 0; i < kMaxPlayers; ++i)
+                ApplyCategoryVisibility(CPlayerSlot(i), cat, false);
+        }
+        return true;
+    }
+
+    void HudManager::ApplyConfig(const HudConfig& cfg)
+    {
+        m_cfg = cfg;
+        for (int i = 0; i < kMaxPlayers; ++i)
+        {
+            if (!m_prefs[i].initialized)
+            {
+                m_prefs[i].showServerStats = cfg.builtInServerStats;
+                m_prefs[i].showServerCard = cfg.builtInServerCard;
+                m_prefs[i].showActivityFeed = cfg.builtInActivityFeed;
+            }
+            if (!cfg.enabled || !cfg.widgetsEnabled)
+                HideAll(CPlayerSlot(i));
+            else
+            {
+                if (!cfg.builtInServerStats && !m_prefs[i].showServerStats) HideStats(CPlayerSlot(i));
+                if (!cfg.builtInServerCard && !m_prefs[i].showServerCard) HideCard(CPlayerSlot(i));
+            }
+        }
+        if (!cfg.enabled || !cfg.menusEnabled)
+            hudmenu::CloseAll();
+    }
+
+    void HudManager::EnsurePrefs(int iSlot)
+    {
+        if (iSlot < 0 || iSlot >= kMaxPlayers)
+            return;
+        if (!m_prefs[iSlot].initialized)
+        {
+            m_prefs[iSlot] = HudPrefs{};
+            m_prefs[iSlot].showServerStats = m_cfg.builtInServerStats;
+            m_prefs[iSlot].showServerCard = m_cfg.builtInServerCard;
+            m_prefs[iSlot].showActivityFeed = m_cfg.builtInActivityFeed;
+            m_prefs[iSlot].initialized = true;
+        }
+    }
+
+    bool HudManager::IsCategoryEnabledFor(CPlayerSlot slot, HudCategory cat) const
+    {
+        if (!m_cfg.enabled)
+            return false;
+
+        if (cat == HudCategory::All)
+            return true;
+
+        const int idx = slot.Get();
+        const HudPrefs* p = (idx >= 0 && idx < kMaxPlayers && m_prefs[idx].initialized) ? &m_prefs[idx] : nullptr;
+
+        if (cat == HudCategory::Menus)
+            return m_cfg.menusEnabled && (!p || p->menus);
+
+        if (!m_cfg.widgetsEnabled || (p && !p->widgets))
+            return false;
+
+        switch (cat)
+        {
+        case HudCategory::Widgets: return true;
+        case HudCategory::Toasts: return m_cfg.toasts && (!p || p->toasts);
+        case HudCategory::Announce: return m_cfg.announce && (!p || p->announce);
+        case HudCategory::Timers: return m_cfg.timers && (!p || p->timers);
+        case HudCategory::Overlays: return m_cfg.overlays;
+        case HudCategory::Chips: return m_cfg.chips && (!p || p->chips);
+        case HudCategory::Feed: return m_cfg.feed && (!p || p->feed);
+        case HudCategory::Stats: return m_cfg.stats && (!p || p->stats);
+        case HudCategory::Tracker: return m_cfg.tracker && (!p || p->tracker);
+        case HudCategory::Card: return m_cfg.card;
+        case HudCategory::Reveal: return m_cfg.reveal;
+        case HudCategory::Hit: return m_cfg.hit;
+        case HudCategory::Text: return m_cfg.text;
+        case HudCategory::ServerStats: return m_cfg.stats && m_cfg.builtInServerStats && (!p || p->showServerStats);
+        case HudCategory::ServerCard: return m_cfg.card && m_cfg.builtInServerCard && (!p || p->showServerCard);
+        case HudCategory::ActivityFeed: return m_cfg.feed && m_cfg.builtInActivityFeed && (!p || p->showActivityFeed);
+        default: return true;
+        }
+    }
+
+    bool HudManager::TogglePlayerBuiltIn(CPlayerSlot slot, HudCategory cat, bool& outNow)
+    {
+        const int idx = slot.Get();
+        if (!slot.IsValid() || idx < 0 || idx >= kMaxPlayers)
+            return false;
+        CCSPlayerController* player = CBasePlayerController::FromSlot(slot);
+        if (!player || player->IsBot())
+            return false;
+
+        EnsurePrefs(idx);
+        HudPrefs& p = m_prefs[idx];
+
+        switch (cat)
+        {
+        case HudCategory::ServerStats:
+            p.showServerStats = !p.showServerStats;
+            outNow = p.showServerStats;
+            if (!outNow) HideStats(slot);
+            break;
+        case HudCategory::ServerCard:
+            p.showServerCard = !p.showServerCard;
+            outNow = p.showServerCard;
+            if (!outNow) HideCard(slot);
+            break;
+        case HudCategory::ActivityFeed:
+            p.showActivityFeed = !p.showActivityFeed;
+            outNow = p.showActivityFeed;
+            if (!outNow) ClearFeed(slot);
+            break;
+        default:
+            return false;
+        }
+        return true;
+    }
+
+    void HudManager::LogActivityEvent(HudToastStyle eStyle, const char* pszText)
+    {
+        if (!m_cfg.enabled || !m_cfg.widgetsEnabled || !m_cfg.feed || !m_cfg.builtInActivityFeed || !pszText || !*pszText)
+            return;
+
+        const float elapsed = m_flMapStartTime >= 0.0f ? (std::max)(0.0f, Now() - m_flMapStartTime) : 0.0f;
+        const int totalSec = static_cast<int>(elapsed);
+        char timeBuf[16];
+        g_pSource2ModAPI->Format(timeBuf, sizeof(timeBuf), "%02d:%02d", (totalSec / 60) % 100, totalSec % 60);
+
+        for (int i = 0; i < kMaxPlayers; ++i)
+        {
+            const CPlayerSlot slot(i);
+            CCSPlayerController* player = CBasePlayerController::FromSlot(slot);
+            if (!player || !player->IsConnected() || player->IsBot())
+                continue;
+            const HudPrefs* p = m_prefs[i].initialized ? &m_prefs[i] : nullptr;
+            if (p && (!p->widgets || !p->feed || !p->showActivityFeed))
+                continue;
+            AddFeed(slot, eStyle, timeBuf, pszText, 7.0f);
+        }
+    }
+
+    void HudManager::UpdateBuiltInWidgets(float flNow)
+    {
+        const bool anyStats = m_cfg.enabled && m_cfg.widgetsEnabled && m_cfg.stats;
+        const bool anyCard = m_cfg.enabled && m_cfg.widgetsEnabled && m_cfg.card;
+        if (!anyStats && !anyCard)
+            return;
+
+        int totalHumans = 0, aliveHumans = 0, ctAlive = 0, tAlive = 0, ctTotal = 0, tTotal = 0;
+        for (int i = 0; i < kMaxPlayers; ++i)
+        {
+            CCSPlayerController* p = CBasePlayerController::FromSlot(CPlayerSlot(i));
+            if (!p || !p->IsConnected() || p->IsBot())
+                continue;
+            ++totalHumans;
+            const int team = p->m_iTeamNum();
+            const bool alive = p->m_bPawnIsAlive();
+            if (alive) ++aliveHumans;
+            if (team == 3) { ++ctTotal; if (alive) ++ctAlive; }
+            else if (team == 2) { ++tTotal; if (alive) ++tAlive; }
+        }
+
+        const char* mapName = (g_pSource2ModMaps && g_pSource2ModMaps->GetCurrentMap() && *g_pSource2ModMaps->GetCurrentMap())
+            ? g_pSource2ModMaps->GetCurrentMap()
+            : "unknown";
+        const int upSec = m_flMapStartTime >= 0.0f ? static_cast<int>((std::max)(0.0f, flNow - m_flMapStartTime)) : 0;
+        char uptimeBuf[24], playersBuf[24], ctBuf[16], tBuf[16], cardSub[64];
+        g_pSource2ModAPI->Format(uptimeBuf, sizeof(uptimeBuf), "%02d:%02d", (upSec / 60) % 1000, upSec % 60);
+        g_pSource2ModAPI->Format(playersBuf, sizeof(playersBuf), "%d / %d", aliveHumans, totalHumans);
+        g_pSource2ModAPI->Format(ctBuf, sizeof(ctBuf), "%d/%d", ctAlive, ctTotal);
+        g_pSource2ModAPI->Format(tBuf, sizeof(tBuf), "%d/%d", tAlive, tTotal);
+        g_pSource2ModAPI->Format(cardSub, sizeof(cardSub), "ONLINE: %d  |  %s", totalHumans, uptimeBuf);
+
+        for (int i = 0; i < kMaxPlayers; ++i)
+        {
+            const CPlayerSlot slot(i);
+            CCSPlayerController* player = CBasePlayerController::FromSlot(slot);
+            if (!player || !player->IsConnected() || player->IsBot())
+                continue;
+
+            const HudPrefs& pref = m_prefs[i];
+            const bool wantStats = anyStats && (pref.initialized ? (pref.widgets && pref.stats && pref.showServerStats) : m_cfg.builtInServerStats);
+            const bool wantCard = anyCard && (pref.initialized ? (pref.widgets && pref.showServerCard) : m_cfg.builtInServerCard);
+
+            if (wantStats)
+            {
+                HudStats stats;
+                stats.title = "SERVER STATUS";
+                stats.color = HudColor::Gold;
+                stats.rows[0] = { "MAP", mapName, HudColor::White };
+                stats.rows[1] = { "ALIVE", playersBuf, HudColor::Green };
+                stats.rows[2] = { "TIME", uptimeBuf, HudColor::Cyan };
+                stats.bar = totalHumans > 0 ? static_cast<float>(aliveHumans) / static_cast<float>(totalHumans) : 0.0f;
+                stats.barColor = HudColor::Gold;
+                stats.footLeftLabel = "CT";
+                stats.footLeftValue = ctBuf;
+                stats.footLeftColor = HudColor::Blue;
+                stats.footRightLabel = "T";
+                stats.footRightValue = tBuf;
+                stats.footRightColor = HudColor::Orange;
+                ShowStats(slot, stats);
+            }
+
+            if (wantCard)
+            {
+                ShowCard(slot, "LIVE MAP", mapName, cardSub, HudColor::Gold);
+            }
+        }
+    }
+
+    void HudManager::OpenControlMenu(ISource2ModPlugin* pOwner, CPlayerSlot slot)
+    {
+        const int idx = slot.Get();
+        if (!slot.IsValid() || idx < 0 || idx >= kMaxPlayers)
+            return;
+        CCSPlayerController* player = CBasePlayerController::FromSlot(slot);
+        if (!player || !player->IsConnected() || player->IsBot())
+            return;
+
+        EnsurePrefs(idx);
+        HudPrefs& pref = m_prefs[idx];
+
+        auto menu = std::make_unique<HudMenu>("HUD SETTINGS");
+        menu->Position = HudMenuPosition::Right;
+        menu->DimBackground = false;
+        menu->CaptureInput = false;
+        menu->CaptureWhenDead = true;
+        menu->PrevText = "Prev";
+        menu->NextText = "Next";
+        menu->CloseText = "Close";
+
+        auto addToggle = [&](const char* label, bool* field, HudCategory cat)
+        {
+            const std::string text = std::string(label) + "\n" + OnOff(*field);
+            menu->AddMenuOption(text, [this, idx, field, cat](CCSPlayerController* p, ChatMenuOption& opt)
+            {
+                *field = !*field;
+                if (!*field)
+                    ApplyCategoryVisibility(CPlayerSlot(idx), cat, false);
+                std::string updated = opt.Text;
+                const size_t nl = updated.find('\n');
+                if (nl != std::string::npos)
+                    updated = updated.substr(0, nl);
+                opt.Text = updated + "\n" + OnOff(*field);
+                (void)p;
+            });
+        };
+
+        addToggle("HUD Widgets", &pref.widgets, HudCategory::Widgets);
+        addToggle("HUD Menus", &pref.menus, HudCategory::Menus);
+        addToggle("Toasts", &pref.toasts, HudCategory::Toasts);
+        addToggle("Timers & Countdown", &pref.timers, HudCategory::Timers);
+        addToggle("Status Chips", &pref.chips, HudCategory::Chips);
+        addToggle("Announcements", &pref.announce, HudCategory::Announce);
+        addToggle("Server Stats Widget", &pref.showServerStats, HudCategory::ServerStats);
+        addToggle("Map Corner Card", &pref.showServerCard, HudCategory::ServerCard);
+        addToggle("Activity Feed", &pref.showActivityFeed, HudCategory::ActivityFeed);
+        menu->AddMenuOption("Hide All Now\nCLEAR", [this, idx](CCSPlayerController*, ChatMenuOption&)
+        {
+            HideAll(CPlayerSlot(idx));
+        });
+
+        s_controlMenus[idx] = std::move(menu);
+        // Bypass HudManager::OpenMenu menu-pref gate so players can always re-enable HUD menus!
+        hudmenu::Open(pOwner ? pOwner : &g_Plugin, player, s_controlMenus[idx].get());
+    }
+
+    void HudManager::DumpDiagnostics(char* pszBuf, size_t uMaxlen) const
+    {
+        if (!pszBuf || uMaxlen == 0)
+            return;
+        g_pSource2ModAPI->Format(
+            pszBuf, uMaxlen,
+            "[CustomHud] enabled=%s menus=%s widgets=%s | s2t_hud=%s(fails=%d) s2t_menu=%s(fails=%d) | frameTicked=%d | builtIn(stats=%s,card=%s,feed=%s) | status=%s",
+            OnOff(m_cfg.enabled), OnOff(m_cfg.menusEnabled), OnOff(m_cfg.widgetsEnabled),
+            m_text.handle.Get() ? "OK" : "NONE", m_text.failCount,
+            m_menu.handle.Get() ? "OK" : "NONE", m_menu.failCount,
+            m_bFrameTicked ? 1 : 0,
+            OnOff(m_cfg.builtInServerStats), OnOff(m_cfg.builtInServerCard), OnOff(m_cfg.builtInActivityFeed),
+            UnavailableReason());
+    }
+
+    void HudManager::OnClientPutInServer(CPlayerSlot slot, const char* pszName)
+    {
+        const int idx = slot.Get();
+        if (idx < 0 || idx >= kMaxPlayers)
+            return;
+        EnsurePrefs(idx);
+        if (pszName && *pszName)
+        {
+            char msg[128];
+            g_pSource2ModAPI->Format(msg, sizeof(msg), "%s joined", pszName);
+            LogActivityEvent(HudToastStyle::Success, msg);
+        }
+    }
+
     void HudManager::OnClientDisconnect(CPlayerSlot slot)
     {
         const int index = slot.Get();
         if (index < 0 || index >= kMaxPlayers)
             return;
 
+        if (CCSPlayerController* p = CBasePlayerController::FromSlot(slot))
+        {
+            if (!p->IsBot())
+            {
+                const char* name = p->GetPlayerName();
+                if (name && *name)
+                {
+                    char msg[128];
+                    g_pSource2ModAPI->Format(msg, sizeof(msg), "%s left", name);
+                    LogActivityEvent(HudToastStyle::Neutral, msg);
+                }
+            }
+        }
+
         // The controller is still there on the disconnect callback, so the
         // entity's per-slot state can be cleared for the next occupant.
         HideAll(slot);
-
+        s_controlMenus[index].reset();
+        m_prefs[index] = HudPrefs{};
         ResetState(m_players[index]);
     }
 
     void HudManager::Shutdown()
     {
+        for (auto& m : s_controlMenus)
+            m.reset();
+
         if (m_text.handle.Get())
         {
             for (int slot = 0; slot < kMaxPlayers; ++slot)
@@ -1403,7 +1961,7 @@ namespace hud
         {
             for (int slot = 0; slot < kMaxPlayers; ++slot)
             {
-                if (CCSPlayerController* player = CCSPlayerController::FromSlot(slot))
+                if (CCSPlayerController* player = CBasePlayerController::FromSlot(slot))
                 {
                     menu->SetHasClass("menu_root", kShow, false, player);
                     menu->SetHasClass("menu_dim", kShow, false, player);
@@ -1423,9 +1981,15 @@ namespace hud
 
     void HudManager::Clear()
     {
+        for (auto& m : s_controlMenus)
+            m.reset();
+
         m_bFrameTicked = false;
         m_nMapFrames = 0;
         m_flLastOpenErrLog = -10.0f;
+        m_flNextBuiltInUpdate = 0.0f;
+        m_flMapStartTime = -1.0f;
+        m_bLoggedMapStart = false;
 
         m_text.handle = nullptr;
         m_text.nextRetryAt = 0.0f;

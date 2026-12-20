@@ -64,14 +64,14 @@
 .s2t-hud-top {
     horizontal-align: center;
     vertical-align: top;
-    margin-top: 108px;
+    margin-top: 160px;
 }
 
 .s2t-hud-topleft {
     horizontal-align: left;
     vertical-align: top;
     margin-top: 108px;
-    margin-left: 36px;
+    margin-left: 16px;
 }
 
 .s2t-hud-topleft .s2t-hud-text {
@@ -82,7 +82,7 @@
     horizontal-align: right;
     vertical-align: top;
     margin-top: 108px;
-    margin-right: 36px;
+    margin-right: 16px;
 }
 
 .s2t-hud-topright .s2t-hud-text {
@@ -117,8 +117,9 @@
 
 .s2t-hud-panel {
     horizontal-align: right;
-    vertical-align: center;
-    margin-right: 36px;
+    vertical-align: bottom;
+    margin-right: 16px;
+    margin-bottom: 180px;
     width: 380px;
     padding: 12px 16px;
     background-color: gradient( linear, 0% 0%, 100% 0%, from( #0c1015e0 ), to( #131920cc ) );
@@ -303,7 +304,7 @@
     flow-children: right;
     horizontal-align: center;
     vertical-align: top;
-    margin-top: 76px;
+    margin-top: 66px;
     visibility: collapse;
 }
 
@@ -373,7 +374,7 @@
     flow-children: down;
     horizontal-align: center;
     vertical-align: top;
-    margin-top: 168px;
+    margin-top: 204px;
     min-width: 460px;
     padding: 12px 48px;
     background-color: gradient( linear, 0% 0%, 100% 0%, from( #00000000 ), color-stop( 0.15, #0c1015d9 ), color-stop( 0.85, #0c1015d9 ), to( #00000000 ) );
@@ -496,7 +497,7 @@
     flow-children: right;
     horizontal-align: center;
     vertical-align: top;
-    margin-top: 96px;
+    margin-top: 102px;
     padding: 5px 14px 5px 10px;
     background-color: #0c1015e0;
     border: 1px solid #ffffff1a;
@@ -742,7 +743,7 @@
     flow-children: down;
     horizontal-align: center;
     vertical-align: top;
-    margin-top: 148px;
+    margin-top: 204px;
     width: 420px;
     padding: 16px 24px 18px 24px;
     background-color: gradient( linear, 0% 0%, 0% 100%, from( #131920eb ), to( #0b0e12f2 ) );
@@ -1496,7 +1497,7 @@
     flow-children: down;
     horizontal-align: right;
     vertical-align: top;
-    margin-top: 148px;
+    margin-top: 158px;
     margin-right: 16px;
     width: 330px;
 }
@@ -1577,7 +1578,7 @@
     flow-children: down;
     horizontal-align: left;
     vertical-align: top;
-    margin-top: 148px;
+    margin-top: 158px;
     margin-left: 16px;
     width: 340px;
     visibility: collapse;

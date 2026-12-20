@@ -36,6 +36,7 @@
 #include "hud.h"
 #include "plugin.h"
 
+#include <source2mod/sdk/schema/classes/CBasePlayerController.h>
 #include <source2mod/sdk/schema/classes/CCSCustomHudLayout.h>
 #include <source2mod/sdk/schema/classes/CCSPlayerController.h>
 
@@ -152,7 +153,7 @@ namespace hudmenu
         if (!player)
             return nullptr;
 
-        if (CCSPlayerController::FromSlot(slot_) != player)
+        if (CBasePlayerController::FromSlot(slot_) != player)
             return nullptr;
 
         if (!player->IsConnected())
@@ -188,7 +189,7 @@ namespace hudmenu
     void HudMenuInstance::Hide()
     {
         CCSCustomHudLayout* layout = hud::hudManager.MenuLayoutIfAny();
-        CCSPlayerController* player = (slot_ >= 0 && slot_ < hud::HudManager::kMaxPlayers) ? CCSPlayerController::FromSlot(slot_) : nullptr;
+        CCSPlayerController* player = (slot_ >= 0 && slot_ < hud::HudManager::kMaxPlayers) ? CBasePlayerController::FromSlot(slot_) : nullptr;
         if (!layout || !player)
             return;
 
@@ -628,7 +629,7 @@ namespace hudmenu
         endReason_ = eReason;
         CCSPlayerController* player = ResolvePlayer();
         if (!player)
-            player = (slot_ >= 0 && slot_ < hud::HudManager::kMaxPlayers) ? CCSPlayerController::FromSlot(slot_) : nullptr;
+            player = (slot_ >= 0 && slot_ < hud::HudManager::kMaxPlayers) ? CBasePlayerController::FromSlot(slot_) : nullptr;
         // CloseActiveMenu calls OnEnd and destroys this instance; the
         // destructor hides it.
         if (player && g_pSource2ModMenus)
@@ -652,7 +653,7 @@ namespace hudmenu
 
         CCSPlayerController* player = playerHandle_.Get();
         if (!player && slot_ >= 0 && slot_ < hud::HudManager::kMaxPlayers)
-            player = CCSPlayerController::FromSlot(slot_);
+            player = CBasePlayerController::FromSlot(slot_);
         hudMenu_->OnMenuEnd(player, eReason);
     }
 
@@ -750,7 +751,7 @@ namespace hudmenu
         if (idx < 0 || idx >= hud::HudManager::kMaxPlayers)
             return;
 
-        if (CCSPlayerController* player = CCSPlayerController::FromSlot(idx))
+        if (CCSPlayerController* player = CBasePlayerController::FromSlot(idx))
         {
             auto it = s_bySlot.find(idx);
             if (it != s_bySlot.end() && it->second && g_pSource2ModMenus && g_pSource2ModMenus->GetActiveMenu(player) == it->second)
@@ -779,7 +780,7 @@ namespace hudmenu
 
         for (const auto& entry : open)
         {
-            CCSPlayerController* player = CCSPlayerController::FromSlot(entry.first);
+            CCSPlayerController* player = CBasePlayerController::FromSlot(entry.first);
             if (player && g_pSource2ModMenus && g_pSource2ModMenus->GetActiveMenu(player) == entry.second)
                 g_pSource2ModMenus->CloseActiveMenu(player);
         }

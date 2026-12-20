@@ -2,7 +2,9 @@
  * SourcePawn natives of customhudmanager.inc: ICustomhudManager, and HudMenu behind a handle.
  */
 #include "plugin.h"
+#include "hud.h"
 #include "source2mod/ISource2ModNatives.h"
+#include "source2mod/sdk/schema/classes/CBasePlayerController.h"
 #include "source2mod/sdk/schema/classes/CCSPlayerController.h"
 #include "customhudmanager/ICustomhudManager.h"
 
@@ -210,6 +212,19 @@ namespace
     {
         ICustomhudManager* hud = Hud();
         return hud && hud->IsAvailable();
+    }
+
+    cell_t N_IsMenuEnabled(IPluginContext*, const cell_t* pParams)
+    {
+        return hud::hudManager.IsCategoryEnabledFor(CPlayerSlot(pParams[1]), hud::HudCategory::Menus);
+    }
+
+    cell_t N_IsCategoryEnabled(IPluginContext* pCtx, const cell_t* pParams)
+    {
+        hud::HudCategory cat;
+        if (!hud::HudManager::ParseCategory(Str(pCtx, pParams[2]), cat))
+            return 0;
+        return hud::hudManager.IsCategoryEnabledFor(CPlayerSlot(pParams[1]), cat);
     }
 
     cell_t N_LayoutName(IPluginContext* pCtx, const cell_t* pParams)
@@ -466,6 +481,32 @@ namespace
         return option;
     }
 
+    // AddText(text)
+    cell_t N_MenuAddText(IPluginContext* pCtx, const cell_t* pParams)
+    {
+        ScriptHudMenu* m = MenuOf(pCtx, pParams[1]);
+        if (!m)
+            return -1;
+        const cell_t option = static_cast<cell_t>(m->menu.Options().size());
+        m->menu.AddText(Str(pCtx, pParams[2]));
+        return option;
+    }
+
+    // SetNavText(prev, next, close)
+    cell_t N_MenuSetNavText(IPluginContext* pCtx, const cell_t* pParams)
+    {
+        ScriptHudMenu* m = MenuOf(pCtx, pParams[1]);
+        if (!m)
+            return 0;
+        const char* prev = Str(pCtx, pParams[2]);
+        const char* next = Str(pCtx, pParams[3]);
+        const char* close = Str(pCtx, pParams[4]);
+        if (prev && *prev) m->menu.PrevText = prev;
+        if (next && *next) m->menu.NextText = next;
+        if (close && *close) m->menu.CloseText = close;
+        return 0;
+    }
+
     // Open(slot)
     cell_t N_MenuOpen(IPluginContext* pCtx, const cell_t* pParams)
     {
@@ -491,6 +532,33 @@ namespace
         return 0;
     }
 
+    // Close(slot)
+    cell_t N_MenuClose(IPluginContext* pCtx, const cell_t* pParams)
+    {
+        ScriptHudMenu* m = MenuOf(pCtx, pParams[1]);
+        if (!m || !g_pSource2ModMenus)
+            return 0;
+        const cell_t slot = pParams[2];
+        if (slot < 0 || slot >= 64)
+            return 0;
+        if (CCSPlayerController* player = CBasePlayerController::FromSlot(CPlayerSlot(slot)))
+            g_pSource2ModMenus->CloseActiveMenu(player);
+        return 0;
+    }
+
+    cell_t N_MenuTimeoutGet(IPluginContext* ctx, const cell_t* params)
+    {
+        ScriptHudMenu* m = MenuOf(ctx, params[1]);
+        return m ? static_cast<cell_t>(m->menu.GetTimeout()) : 0;
+    }
+
+    cell_t N_MenuTimeoutSet(IPluginContext* ctx, const cell_t* params)
+    {
+        if (ScriptHudMenu* m = MenuOf(ctx, params[1]))
+            m->menu.SetTimeout(static_cast<int>(params[2]));
+        return 0;
+    }
+
 #define S2M_MENU_PROP(Name, Field, Cast)                                        \
     cell_t N_Menu##Name##Get(IPluginContext* ctx, const cell_t* params)         \
     {                                                                           \
@@ -513,6 +581,8 @@ namespace
     const sp_nativeinfo_t g_natives[] = {
         { "CustomHud.IsAvailable", N_IsAvailable },
         { "CustomHud.LayoutName", N_LayoutName },
+        { "CustomHud.IsMenuEnabled", N_IsMenuEnabled },
+        { "CustomHud.IsCategoryEnabled", N_IsCategoryEnabled },
         { "CustomHud.ShowText", N_ShowText },
         { "CustomHud.ShowReveal", N_ShowReveal },
         { "CustomHud.SetStatRow", N_SetStatRow },
@@ -547,7 +617,12 @@ namespace
         { "CustomHud.HideTracker", N_HideTracker },
         { "CustomHudMenu.CustomHudMenu", N_MenuNew },
         { "CustomHudMenu.AddOption", N_MenuAddOption },
+        { "CustomHudMenu.AddText", N_MenuAddText },
+        { "CustomHudMenu.SetNavText", N_MenuSetNavText },
         { "CustomHudMenu.Open", N_MenuOpen },
+        { "CustomHudMenu.Close", N_MenuClose },
+        { "CustomHudMenu.Timeout.get", N_MenuTimeoutGet },
+        { "CustomHudMenu.Timeout.set", N_MenuTimeoutSet },
         { "CustomHudMenu.Position.get", N_MenuPositionGet },
         { "CustomHudMenu.Position.set", N_MenuPositionSet },
         { "CustomHudMenu.Grid.get", N_MenuGridGet },
